@@ -178,7 +178,7 @@ window.Dash = (() => {
   // ---------- Top bar, banner, dialogs ----------
   function mountChrome(){
     document.getElementById('bar').innerHTML = `<div class="wrap">
-      <h1>Highlights share <span>· Instagram tap study</span></h1>
+      <h1><img class="brand" src="assets/iheart-logo.svg" alt="iHeart" width="64" height="15"><i class="brandsep" aria-hidden="true"></i>Highlights share <span>· Instagram tap study</span></h1>
       <label class="toggle"><input type="checkbox" id="incTest"> Include my test sessions</label>
       <div class="status" id="status"><i></i><span>Connecting</span></div>
       <button class="btn" id="settingsBtn">Settings</button>
