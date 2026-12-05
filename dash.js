@@ -184,7 +184,7 @@ window.Dash = (() => {
       <button class="btn" id="settingsBtn">Settings</button>
       <div class="btnpair"><button class="btn" id="exportBtn">Download CSV</button><button class="btn" id="clearBtn">Clear data</button></div></div>
       <div class="gbar"><div class="wrap"><nav class="gtabs" id="verSeg" aria-label="Group">
-        <button data-v="all">All</button>${VERSIONS.map(v => `<button data-v="${v}"><span class="vtag v${v}">${v}</span>Group ${v}</button>`).join('')}</nav></div></div>`;
+        <button data-v="all">All</button>${VERSIONS.map(v => `<button data-v="${v}">Group ${v}</button>`).join('')}</nav></div></div>`;
     document.querySelector('main').insertAdjacentHTML('afterbegin',
       '<div class="banner" id="banner">You’re looking at <b>sample data</b>, not real participants. <button id="bannerBtn">Connect your Google Sheet</button> to see live results.</div>');
     document.body.insertAdjacentHTML('beforeend', `
