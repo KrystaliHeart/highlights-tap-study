@@ -25,7 +25,7 @@
 (() => {
   const D = Dash, {esc, fmtS, median, name, ord, people, OUT_COLOR, OUTCOME, AREAS, CARD, CARD_PARTS, RESULT, LEFT_ZONE, TARGET, VERSIONS} = D;
   const st = D.state;
-  const ui = {mapMode:'first', mapVisit:'1', cardView:'heat', personVisit:'all'};
+  const ui = {mapTap:'1', cardView:'heat', personVisit:'all'};
   const STORY_LABEL = {main:'Task page (iHeart story)', prev:'Previous story', next:'Next story', app:'iHeart app'};
   const STORY_COLOR = {main:'var(--sMain)', prev:'var(--sPrev)', next:'var(--sNext)', app:'var(--sApp)'};
   const of = (k, n) => `<b>${k} of ${n}</b>`;
@@ -87,7 +87,7 @@
       ${section(1, 'Who finished on which try', 'The same numbers as the chart above, with the people in each group. A visit is each time the task page was on screen.',
         `<div class="grid g2">${panel('Finished on which try', 'Taps on the task page until they tapped “Play on iHeartRadio”.', funnel(St, 'try'))}
         ${panel('Finished on which visit', 'How many times the task page had to come back before they found the link.', funnel(St, 'visit'))}</div>`)}
-      ${section(2, 'Where did they tap?', 'Every dot is one tap on the task page, colored by what they tapped. Taps on the left third go back a story; anywhere else moves to the next story.',
+      ${section(2, 'Where did they tap?', 'Each dot is one tap on the story, colored by what they tapped. Tapping the left third goes back a story; anywhere else moves to the next story.',
         `<div class="panel" id="mapPanel"></div>`)}
       ${section(3, 'Sticker card tapping behavior', 'In this setup the card is only an image: tapping it moves the story on, like any other wrong tap.',
         `<div id="cardPanel"></div>`)}
@@ -165,36 +165,35 @@
   const visitName = v => v === '4' ? '4th+' : ord(+v);
   function renderMap(St){
     const el = document.getElementById('mapPanel');
-    const pts = [];
-    St.forEach(s => {
-      if (ui.mapMode === 'first') { const seen = new Set(); s.tries.forEach(t => { if (!seen.has(t.visit)) { seen.add(t.visit); if (inVisit(t, ui.mapVisit)) pts.push({s, t}); } }); }
-      else s.tries.filter(t => inVisit(t, ui.mapVisit)).forEach(t => pts.push({s, t}));
-    });
-    const maxV = Math.max(1, ...St.map(s => s.visits));
-    const visitBtns = [['1','1st time'], ['2','2nd time'], ['3','3rd time'], ['4','4th time +'], ['all','Every time']].filter(([v]) => v === 'all' || +v <= maxV);
+    // One choice: which tap on the task page (1st, 2nd, 3rd, 4th+, or all of them)
+    const k = ui.mapTap, N = +k;
+    const pts = St.flatMap(s => s.tries.filter(t => k === 'all' || (k === '4' ? t.try >= 4 : t.try === N)).map(t => ({s, t})));
+    const maxT = Math.max(1, ...St.map(s => s.tries.length));
+    const tapBtns = [['1','1st tap'], ['2','2nd tap'], ['3','3rd tap'], ['4','4th tap +'], ['all','All taps']].filter(([v]) => v === 'all' || +v <= maxT);
     const dots = pts.map(({s, t}) => `<circle cx="${t.x}" cy="${t.y}" r="${t.element === 'attribution-link' ? 9 : 8}" fill="${AREAS[D.cat(t.element)].color}" stroke="#fff" stroke-width="1.6" data-p="${esc(s.p)}" style="cursor:pointer"><title>${esc(`${s.p} · visit ${t.visit} · try ${t.try}: ${name(t.element, t.part)} → ${RESULT[t.result]}`)}</title></circle>`).join('');
     const G = {};
     pts.forEach(({s, t}) => { const k = name(t.element, t.part); G[k] = G[k] || {k, el:t.element, taps:0, P:new Map(), res:{}}; G[k].taps++; G[k].P.set(s.p, s); G[k].res[t.result] = (G[k].res[t.result] || 0) + 1; });
     const rows = Object.values(G).sort((a, b) => b.P.size - a.P.size || b.taps - a.taps);
     const who = new Set(pts.map(p => p.s.p)).size;
-    const when = ui.mapVisit === 'all' ? 'any time they were on the task page' : ui.mapVisit === '1' ? 'when they first saw the task page' : `the ${visitName(ui.mapVisit)} time they were on the task page`;
-    const title = (ui.mapMode === 'first' ? (ui.mapVisit === 'all' ? 'First tap each time they were on the task page' : 'Each person’s first tap, ' + when) : 'All taps, ' + when);
-    el.innerHTML = `<div class="mapctl">
-        <div><span class="ctl-l">Show</span><div class="seg">${[['first','Only each person’s first tap'],['all','All taps']].map(([k, l]) => `<button data-mm="${k}" aria-pressed="${ui.mapMode === k}">${l}</button>`).join('')}</div></div>
-        <div><span class="ctl-l">Time on the task page</span><div class="seg">${visitBtns.map(([v, l]) => `<button data-mv="${v}" aria-pressed="${ui.mapVisit === v}">${l}</button>`).join('')}</div></div>
-        <p class="ctl-help">The task page is the HelloTester story with the sticker card. A wrong tap moves people to another story; if they come back, that’s their <b>2nd time</b> on the task page, and so on. Start with <b>first tap · 1st time</b> to see where people tapped at first glance.</p></div>
+    const title = k === 'all' ? 'Every tap on the story' : k === '1' ? 'Where people tapped first' : k === '4' ? 'Where people tapped on their 4th tap or later' : `Where people tapped on their ${ord(N)} tap`;
+    // Who isn't in this view: already found the link earlier, or left before tapping again
+    const already = k === 'all' || k === '1' ? 0 : St.filter(s => s.done && (s.doneTry || 1) < N).length;
+    const left = k === 'all' || k === '1' ? 0 : St.filter(s => !s.done && s.tries.length < N).length;
+    const note = k === 'all' ? 'Every tap each person made on the story, in any order.'
+      : k === '1' ? 'The first thing each person tapped on the story: their first-glance guess.'
+      : `What people tried next, usually after a wrong tap moved them to another story and they came back.${already || left ? ` Not included: ${[already ? `${people(already)} who had already found the link` : '', left ? `${people(left)} who stopped before tapping again` : ''].filter(Boolean).join(' and ')}.` : ''}`;
+    el.innerHTML = `<div class="mapctl"><div class="seg" role="group" aria-label="Which tap">${tapBtns.map(([v, l]) => `<button data-mt="${v}" aria-pressed="${k === v}">${l}</button>`).join('')}</div></div>
       <div class="grid g2w">
         <div><div class="phone"><img src="assets/story-bg.jpg" alt=""><svg viewBox="0 0 375 812" preserveAspectRatio="none" role="img" aria-label="Tap map">${zoneLayer()}${dots}</svg></div>
           <div class="legend" style="max-width:280px">${areaLegend()}</div></div>
-        <div><h3 style="margin-bottom:2px">${esc(title)}</h3><p class="sub">${pts.length} ${pts.length === 1 ? 'tap' : 'taps'} by ${people(who)}. Squares are people; click one to see all their taps.</p>
+        <div><h3 style="margin-bottom:2px">${esc(title)}</h3><p class="sub">${esc(note)}<br>${pts.length} ${pts.length === 1 ? 'tap' : 'taps'} by ${people(who)}. Squares are people; click one to see all their taps.</p>
           ${rows.length ? `<div class="spots">${rows.map(r => {
             const top = Object.entries(r.res).sort((a, b) => b[1] - a[1])[0];
             return `<div class="sl"><i class="dot" style="background:${AREAS[D.cat(r.el)].color}"></i><span>${esc(r.k)}<small>→ ${esc(RESULT[top[0]])}</small></span></div>
               <div class="sp">${[...r.P.values()].map(s => D.sq(s, 'sm')).join('')}</div>
               <div class="sv"><b>${people(r.P.size)}</b>${r.taps > r.P.size ? `<small>${r.taps} taps</small>` : ''}</div>`; }).join('')}</div>` : '<div class="empty">No taps for this filter.</div>'}</div>
       </div>`;
-    el.querySelectorAll('[data-mm]').forEach(b => b.onclick = () => { ui.mapMode = b.dataset.mm; renderMap(St); });
-    el.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { ui.mapVisit = b.dataset.mv; renderMap(St); });
+    el.querySelectorAll('[data-mt]').forEach(b => b.onclick = () => { ui.mapTap = b.dataset.mt; renderMap(St); });
     D.wirePeople(el);
   }
 
