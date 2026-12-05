@@ -26,7 +26,8 @@ USING IT
 - Archived Link A:              https://krystaliheart.github.io/highlights-tap-study/archive/link-a.html
                                 https://krystaliheart.github.io/highlights-tap-study/archive/results-a.html
 - Planned: 6 participants per version (A now; B and C later). The dashboard numbers people P1, P2… in the order
-  they opened the link, and can show all versions together or one at a time (Summary or one participant at a time).
+  they opened the link. Tabs at the top: All / Group A / Group B / Group C. Under each tab, the side list has
+  "All" (the summary) and P1, P2… (one participant at a time).
   First time: click Settings, paste the same /exec URL and your dashboard key. It refreshes every 10 seconds.
 - Without a key the dashboard shows only sample data; the key keeps the real data private.
 - Each participant's start screen shows a session code: VA-… / VB-… / VC-… for versions A/B/C (HB-… = version A before versions existed; HA-… / HL-… = archived Link A). It appears in their UserTesting
@@ -47,5 +48,5 @@ app_seek_forward/back (dragged the progress bar). The iHeart player is one-way: 
 (Archived Link A also logged story_loop and back_to_instagram.)
 
 DASHBOARD BUTTONS
-- Download CSV: one file for the selected version(s), one row per story tap, with each participant's summary (outcome, time, taps before) repeated on every row.
+- Download CSV: one file for the selected group tab, one row per story tap, with each participant's summary (outcome, time, taps before) repeated on every row.
 - Clear data: starts the dashboard from zero; old data is kept in "archive" tabs in the Google Sheet.

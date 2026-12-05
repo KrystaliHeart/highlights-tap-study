@@ -96,18 +96,21 @@ prototype → Google Apps Script web app → Google Sheet "Highlights_Share_Tap 
   Hypothesis: the link isn't noticed; people tap the sticker card and get bounced to other stories.
 - Terms: **task page** = the iHeart story; **try** = one tap on the task page; **visit** = each time the
   task page is on screen (`segments` of kind `main`).
-- Top bar: **Summary / Participants** view switch, **All versions / A / B / C** filter (applies to
-  everything), test-session toggle, Download CSV, Clear data, Settings. No Link A/B tabs any more.
-  URL hash keeps the state: `#v=B`, `#view=people&p=P3`; old `#s=<session code>` links still work.
+- Layout (the UI says **Group** for version):
+  - Header: title; on the right the test-session toggle, status, Settings, then **Download CSV** and
+    **Clear data** side by side.
+  - Under the header, a tab row: **All · Group A · Group B · Group C**.
+  - Under each tab, a side list: **All** (the summary for that group) + **P1, P2…** (one participant).
+  - URL hash keeps the state: `#v=A&p=P3`; old `#s=<session code>` links still work.
 - **Participants are numbered P1, P2… across all versions** in the order they opened the link
   (`page_open`, else `story_start`). Test (`#debug`) sessions are numbered T1, T2… and hidden unless ticked.
-  `Dash.TARGET = 6` planned participants per version (3 × 6 = 18).
-- Summary: headline + one row of P-squares per version; findings; "Versions side by side" (only with
-  All versions and data in 2+ versions); 1) finished on which try / which visit; 2) tap map (first tap of
+  `Dash.TARGET = 6` planned participants per group (3 × 6 = 18).
+- Summary ("All" in the side list): headline + one row of P-squares per group; findings; "Groups side by side"
+  (only on the All tab with data in 2+ groups); 1) finished on which try / which visit; 2) tap map (first tap of
   a visit or every tap, filter by visit) with a spot list; 3) sticker card close-up (heat map or numbered
   dots, drawn from version A's card layout, `CARD` / `CARD_ZONES`), taps by part, per person, "tried
   again"; 4) time to finish / give up / first tap (beeswarm); 5) table of every participant; 6) after iHeart.
-- Participants view: sidebar list P1…; per person: narrative, tiles, journey strip, phone with numbered
+- One participant (P… in the side list), within the selected group tab: narrative, tiles, journey strip, phone with numbered
   taps (filter by visit, Replay), step-by-step list, their card taps, iHeart player use. ↑/↓ keys move.
 - `dash.js` = data (sessions, visits, tries, what each tap did, P numbering), chrome, CSV, sample data
   (A/B/C sample sessions, some give up, one never starts). `results.html` = rendering. `dash.css` = styles.

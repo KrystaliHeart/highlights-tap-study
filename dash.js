@@ -51,7 +51,8 @@ window.Dash = (() => {
   const versionOf = id => /^V[ABC]-/.test(id) ? id[1] : id.startsWith('HB-') ? 'A' : null; // HB- = final test before versions; HA-/HL- = archived Link A
 
   // ---------- State ----------
-  const state = {data:{taps:[], events:[]}, sample:false, view:'summary', version:'all', person:null, render:null, lastSig:'', lastOk:null};
+  // version = the group tab (all/A/B/C); person = the participant picked in the side list (null = "All")
+  const state = {data:{taps:[], events:[]}, sample:false, version:'all', person:null, render:null, lastSig:'', lastOk:null};
 
   // ---------- Sessions ----------
   const SCREEN = {'story':'main','story-prev':'prev','story-next':'next'};
@@ -150,28 +151,27 @@ window.Dash = (() => {
   function inScope(all){ return state.version === 'all' ? all : all.filter(s => s.version === state.version); }
 
   // ---------- Small shared pieces ----------
-  const sq = (s, extra = '') => `<button class="sq ${s.p === state.person ? 'on' : ''} ${extra}" style="background:${OUT_COLOR[s.outcome]}" data-p="${esc(s.p)}" title="${esc(`${s.p} · version ${s.version} · ${OUTCOME[s.outcome]}`)}" aria-label="${esc(`${s.p}, ${OUTCOME[s.outcome]}`)}"><span>${esc(s.p)}</span></button>`;
+  const sq = (s, extra = '') => `<button class="sq ${s.p === state.person ? 'on' : ''} ${extra}" style="background:${OUT_COLOR[s.outcome]}" data-p="${esc(s.p)}" title="${esc(`${s.p} · group ${s.version} · ${OUTCOME[s.outcome]}`)}" aria-label="${esc(`${s.p}, ${OUTCOME[s.outcome]}`)}"><span>${esc(s.p)}</span></button>`;
   const pid = s => `<button class="pid" data-p="${esc(s.p)}"><i style="background:${OUT_COLOR[s.outcome]}"></i>${esc(s.p)}</button>`;
   const vtag = s => `<span class="vtag v${s.version}">${s.version}</span>`;
   const PLAYER_LABEL = {like:'liked', mute:'muted', unmute:'unmuted', pause:'paused', replay:'replayed', seek:'dragged the progress bar'};
   const playerActions = s => Object.entries(PLAYER_LABEL).filter(([k]) => s.player[k]).map(([k, l]) => l + (s.player[k] > 1 ? ' ×' + s.player[k] : ''));
 
   // Clicking a person anywhere opens their page
-  function openPerson(p){ state.view = 'people'; state.person = p; setHash(); rerender(); window.scrollTo({top:0}); }
+  function openPerson(p){ state.person = p || null; setHash(); rerender(); window.scrollTo({top:0}); }
   function wirePeople(root){ root.querySelectorAll('[data-p]').forEach(b => { b.onclick = e => { e.stopPropagation(); openPerson(b.dataset.p); }; }); }
 
-  // ---------- URL hash: #view=people&p=P3&v=A ----------
+  // ---------- URL hash: #v=A&p=P3 (group, participant) ----------
   function readHash(){
     const h = new URLSearchParams(location.hash.slice(1));
-    if (h.get('v') && (h.get('v') === 'all' || VERSIONS.includes(h.get('v')))) state.version = h.get('v');
-    state.view = h.get('view') === 'people' ? 'people' : 'summary';
-    if (h.get('p')) { state.person = h.get('p'); state.view = 'people'; }
+    state.version = h.get('v') && VERSIONS.includes(h.get('v')) ? h.get('v') : 'all';
+    state.person = h.get('p') || null;
     if (h.get('s')) state.pendingCode = h.get('s');     // old links: #s=<session code>
   }
   function setHash(){
     const h = new URLSearchParams();
     if (state.version !== 'all') h.set('v', state.version);
-    if (state.view === 'people') { h.set('view', 'people'); if (state.person) h.set('p', state.person); }
+    if (state.person) h.set('p', state.person);
     history.replaceState(null, '', location.pathname + (h.toString() ? '#' + h : ''));
   }
 
@@ -179,19 +179,18 @@ window.Dash = (() => {
   function mountChrome(){
     document.getElementById('bar').innerHTML = `<div class="wrap">
       <h1>Highlights share <span>· Instagram tap study</span></h1>
-      <div class="segc" id="viewSeg" role="group" aria-label="View"><button data-view="summary">Summary</button><button data-view="people">Participants</button></div>
-      <div class="segc" id="verSeg" role="group" aria-label="Version"><button data-v="all">All versions</button>${VERSIONS.map(v => `<button data-v="${v}">${v}</button>`).join('')}</div>
       <label class="toggle"><input type="checkbox" id="incTest"> Include my test sessions</label>
       <div class="status" id="status"><i></i><span>Connecting</span></div>
-      <button class="btn" id="exportBtn">Download CSV</button>
-      <button class="btn" id="clearBtn">Clear data</button>
-      <button class="btn" id="settingsBtn">Settings</button></div>`;
+      <button class="btn" id="settingsBtn">Settings</button>
+      <div class="btnpair"><button class="btn" id="exportBtn">Download CSV</button><button class="btn" id="clearBtn">Clear data</button></div></div>
+      <div class="gbar"><div class="wrap"><nav class="gtabs" id="verSeg" aria-label="Group">
+        <button data-v="all">All</button>${VERSIONS.map(v => `<button data-v="${v}"><span class="vtag v${v}">${v}</span>Group ${v}</button>`).join('')}</nav></div></div>`;
     document.querySelector('main').insertAdjacentHTML('afterbegin',
       '<div class="banner" id="banner">You’re looking at <b>sample data</b>, not real participants. <button id="bannerBtn">Connect your Google Sheet</button> to see live results.</div>');
     document.body.insertAdjacentHTML('beforeend', `
       <dialog id="clearDlg"><form method="dialog">
         <h3>Clear all data?</h3>
-        <p>This clears every version (and the archived Link A data), and the dashboard starts again from zero at P1. Nothing is lost: the current data is moved to “archive” tabs in your Google Sheet, which you can delete there later.</p>
+        <p>This clears every group (and the archived Link A data), and the dashboard starts again from zero at P1. Nothing is lost: the current data is moved to “archive” tabs in your Google Sheet, which you can delete there later.</p>
         <p id="clearMsg" style="color:var(--first);display:none"></p>
         <div class="row"><button class="btn" value="cancel">Cancel</button><button class="btn danger" id="clearGo" value="go">Clear data</button></div>
       </form></dialog>
@@ -204,8 +203,7 @@ window.Dash = (() => {
       </form></dialog>`);
   }
   function syncChrome(){
-    document.querySelectorAll('#viewSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === state.view));
-    document.querySelectorAll('#verSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === state.version));
+    document.querySelectorAll('#verSeg button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === state.version));
   }
 
   const store = {
@@ -215,8 +213,7 @@ window.Dash = (() => {
   const cfg = () => ({ url: store.get('tapstudy.url') || (window.STUDY_CONFIG && window.STUDY_CONFIG.sheetUrl) || '', key: store.get('tapstudy.key') || '' });
 
   function wireChrome(){
-    document.querySelectorAll('#viewSeg button').forEach(b => b.onclick = () => { state.view = b.dataset.view; setHash(); rerender(); });
-    document.querySelectorAll('#verSeg button').forEach(b => b.onclick = () => { state.version = b.dataset.v; setHash(); rerender(); });
+    document.querySelectorAll('#verSeg button').forEach(b => b.onclick = () => { state.version = b.dataset.v; state.person = null; setHash(); rerender(); window.scrollTo({top:0}); });
     const dlg = document.getElementById('settings'), urlIn = document.getElementById('urlIn'), keyIn = document.getElementById('keyIn');
     const openSettings = () => { const c = cfg(); urlIn.value = c.url; keyIn.value = c.key; dlg.showModal(); };
     document.getElementById('settingsBtn').onclick = openSettings;
@@ -244,7 +241,7 @@ window.Dash = (() => {
   // ---------- Download CSV: one row per tap (story screens), participant summary on every row ----------
   function exportCsv(){
     const S = inScope(build(document.getElementById('incTest').checked));
-    const cols = ['participant','version','session_code','test','device','opened_link_at','outcome','finished','finished_on_try','finished_on_visit','time_to_finish_s',
+    const cols = ['participant','group','session_code','test','device','opened_link_at','outcome','finished','finished_on_try','finished_on_visit','time_to_finish_s',
       'tries','visits_to_task_page','first_tap','first_tap_after_s','sticker_card_taps','tapped_card_again_after_leaving','wrong_way_trips','story_ran_out','press_and_hold',
       'link_during_end_card','time_in_iheart_s','player_actions',
       'tap_number','on_screen','visit','try_number','element','part','label','area','what_happened','x','y','time_s','video_time_s','long_press','press_ms','input'];
@@ -261,7 +258,7 @@ window.Dash = (() => {
     });
     const d = new Date(), stamp = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\n')], {type:'text/csv'}));
-    a.download = `highlights-tap-study-${state.version === 'all' ? 'all' : 'version-' + state.version}-${stamp}${state.sample ? '-SAMPLE' : ''}.csv`;
+    a.download = `highlights-tap-study-${state.version === 'all' ? 'all-groups' : 'group-' + state.version}-${stamp}${state.sample ? '-SAMPLE' : ''}.csv`;
     document.body.appendChild(a); a.click(); a.remove();
   }
 
@@ -289,7 +286,7 @@ window.Dash = (() => {
   function rerender(){
     const inc = document.getElementById('incTest');
     const all = build(inc && inc.checked);
-    if (state.pendingCode) { const s = all.find(x => x.id === state.pendingCode); if (s) { state.person = s.p; state.view = 'people'; } state.pendingCode = null; }
+    if (state.pendingCode) { const s = all.find(x => x.id === state.pendingCode); if (s) state.person = s.p; state.pendingCode = null; }
     syncChrome();
     state.render(inScope(all), all);
   }

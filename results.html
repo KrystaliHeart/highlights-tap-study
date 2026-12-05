@@ -14,8 +14,10 @@
 <body>
 <header class="bar" id="bar"></header>
 <main class="wrap">
-  <div id="summary"></div>
-  <div id="people"></div>
+  <div class="pview">
+    <aside class="pside" id="pside" aria-label="Participants"></aside>
+    <section class="pmain" id="pmain"></section>
+  </div>
 </main>
 
 <script src="dash.js"></script>
@@ -33,25 +35,35 @@
   const versionsShown = all => { const v = st.version === 'all' ? VERSIONS.filter(x => all.some(s => s.version === x)) : [st.version]; return v.length ? v : ['A']; };
   const areaLegend = () => Object.entries(AREAS).filter(([k]) => k !== 'otherstory').map(([k, a]) => `<span><i style="background:${a.color}"></i>${esc(a.label)}</span>`).join('');
 
+  // Side list: "All" (summary for the group) + one entry per participant
   function render(S, all){
-    document.getElementById('summary').hidden = st.view !== 'summary';
-    document.getElementById('people').hidden = st.view !== 'people';
-    if (st.view === 'summary') renderSummary(S, all); else renderPeople(S);
+    const list = [...S].sort((a, b) => a.n - b.n);
+    let s = st.person ? list.find(x => x.p === st.person) : null;
+    if (st.person && !s) { st.person = null; D.setHash(); }
+    const side = document.getElementById('pside');
+    side.innerHTML = `<button class="pitem all ${s ? '' : 'on'}" data-all aria-current="${!s}"><b>All</b><small>${list.length} ${list.length === 1 ? 'person' : 'people'}</small></button>` +
+      (list.length ? '<div class="pdiv"></div>' : '') +
+      list.map(x => `<button class="pitem ${x === s ? 'on' : ''}" data-p="${esc(x.p)}" aria-current="${x === s}">
+        <i style="background:${OUT_COLOR[x.outcome]}"></i><b>${esc(x.p)}</b>${st.version === 'all' ? D.vtag(x) : '<span></span>'}<small>${esc(D.OUT_SHORT[x.outcome])}</small></button>`).join('');
+    D.wirePeople(side);
+    side.querySelector('[data-all]').onclick = () => D.openPerson(null);
+    if (s) { const i = list.indexOf(s); renderDetail(s, list[i - 1], list[i + 1]); }
+    else renderSummary(S, all);
   }
 
   // =====================================================================
   // SUMMARY
   // =====================================================================
   function renderSummary(S, all){
-    const el = document.getElementById('summary');
+    const el = document.getElementById('pmain');
     const St = S.filter(s => s.started), n = St.length;
     const c = k => St.filter(s => s.outcome === k).length;
-    const scope = st.version === 'all' ? 'All versions' : 'Version ' + st.version;
+    const scope = st.version === 'all' ? 'All groups' : 'Group ' + st.version;
     const head = !n ? 'Waiting for the first participant' : `<b>${c('first') + c('later')} of ${n}</b> finished the task.`;
     const lede = !n ? '' : `Finished = tapped “Play on iHeartRadio” and landed in the iHeart app. ${c('first')} did it on their first try, ${c('later')} needed more tries and ${c('never')} never got there.`;
     const rows = versionsShown(all).map(v => {
       const V = S.filter(s => s.version === v), started = V.filter(s => s.started).length;
-      return `<div class="vrow"><div class="vlab"><span class="vtag v${v}">${v}</span>Version ${v}</div>
+      return `<div class="vrow"><div class="vlab"><span class="vtag v${v}">${v}</span>Group ${v}</div>
         <div class="squares">${V.map(s => D.sq(s)).join('')}${Array(Math.max(0, TARGET - started)).fill('<span class="sq empty" title="Not run yet"></span>').join('')}</div>
         <div class="prog">${started} of ${TARGET} so far</div></div>`;
     }).join('');
@@ -63,7 +75,7 @@
         <h2>${head}</h2>
         <p class="lede">${lede}</p>
         <div class="ccard here">${rows}<div class="counts">${legend}</div></div>
-        <p class="smalln">One square per participant, numbered in the order they opened the link. Click a square to see that person’s taps. With ${TARGET} people per version, one person is about ${Math.round(100 / TARGET)}%, so read differences of 1–2 people as noise and check the recordings for the why.</p>
+        <p class="smalln">One square per participant, numbered in the order they opened the link. Click a square to see that person’s taps. With ${TARGET} people per group, one person is about ${Math.round(100 / TARGET)}%, so read differences of 1–2 people as noise and check the recordings for the why.</p>
       </section>
       <ul class="findings">${findings(St)}</ul>
       ${compareSection(S)}
@@ -166,7 +178,7 @@
   }
 
   // ---------- Sticker card close-up ----------
-  // Version A's card, drawn from the prototype's layout (same 375×812 coordinates as the taps)
+  // Group A's card, drawn from the prototype's layout (same 375×812 coordinates as the taps)
   const CARD_ZONES = [['show-art',36,494,56,56],['content-type',104,497,180,13],['iheart-logo',290,498,47,11],['title',104,512,234,34]];
   const cardArt = id => `<clipPath id="${id}a"><rect x="36" y="494" width="56" height="56" rx="10"/></clipPath>
       <rect x="${CARD.x}" y="${CARD.y}" width="${CARD.w}" height="${CARD.h}" rx="16" fill="#fff" stroke="#d3d6db"/>
@@ -245,7 +257,7 @@
   function table(St){
     if (!St.length) return '<div class="empty">No participants yet.</div>';
     const yes = v => v ? 'Yes' : '–';
-    return `<table><thead><tr><th>Participant</th><th>Version</th><th>Device</th><th>Outcome</th><th title="Taps on the task page until the link">Tries</th><th title="Times the task page was on screen">Visits</th>
+    return `<table><thead><tr><th>Participant</th><th>Group</th><th>Device</th><th>Outcome</th><th title="Taps on the task page until the link">Tries</th><th title="Times the task page was on screen">Visits</th>
       <th>First tap</th><th>Before 1st tap</th><th>Card taps</th><th title="Tapped the card again after it had already sent them away">Card again</th><th title="Wrong taps that sent them to another story">Wrong-way trips</th>
       <th title="The 20 s story ended by itself and moved on">Story ran out</th><th>Press and hold</th><th>Time to finish</th><th title="Tapped the link while the 3 s end card was showing">Link in end card</th></tr></thead><tbody>
       ${[...St].sort((a, b) => a.n - b.n).map(s => `<tr tabindex="0" data-row="${esc(s.p)}">
@@ -275,7 +287,7 @@
       Watch the recordings for whether the player was what they expected.</div>`;
   }
 
-  // ---------- Versions side by side (only with "All versions" and data in 2+ versions) ----------
+  // ---------- Groups side by side (only on "All" with data in 2+ groups) ----------
   function compareSection(S){
     if (st.version !== 'all') return '';
     const V = VERSIONS.filter(v => S.some(s => s.version === v && s.started));
@@ -291,25 +303,17 @@
       ['Median time to finish', S => fmtS(median(S.filter(s => s.done).map(s => s.timeToDone)))],
       ['Median time before the first tap', S => fmtS(median(S.map(s => s.firstDelay)))],
     ];
-    return section('', 'Versions side by side', 'Only the sticker card design differs between versions. Pick a version at the top to see its details.',
-      `<div class="panel"><div class="tablewrap"><table class="cmp"><thead><tr><th></th>${V.map(v => `<th><span class="vtag v${v}">${v}</span> Version ${v}</th>`).join('')}</tr></thead>
+    return section('', 'Groups side by side', 'Only the sticker card design differs between groups. Pick a group tab at the top to see its details.',
+      `<div class="panel"><div class="tablewrap"><table class="cmp"><thead><tr><th></th>${V.map(v => `<th><span class="vtag v${v}">${v}</span> Group ${v}</th>`).join('')}</tr></thead>
         <tbody>${rows.map(([lab, f]) => `<tr><td>${esc(lab)}</td>${V.map(v => `<td>${f(G[v])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`);
   }
 
   // =====================================================================
   // PARTICIPANTS (one at a time)
   // =====================================================================
-  function renderPeople(S){
-    const el = document.getElementById('people');
-    const list = [...S].sort((a, b) => a.n - b.n);
-    if (!list.length) { el.innerHTML = '<div class="empty" style="padding:40px 0">No participants yet.</div>'; return; }
-    let s = list.find(x => x.p === st.person);
-    if (!s) { s = list[0]; st.person = s.p; D.setHash(); }
-    const i = list.indexOf(s);
-    el.innerHTML = `<div class="pview">
-      <aside class="pside" aria-label="Participants">${list.map(x => `<button class="pitem ${x === s ? 'on' : ''}" data-p="${esc(x.p)}" aria-current="${x === s}">
-        <i style="background:${OUT_COLOR[x.outcome]}"></i><b>${esc(x.p)}</b>${D.vtag(x)}<small>${esc(D.OUT_SHORT[x.outcome])}</small></button>`).join('')}</aside>
-      <section class="pdetail">${detail(s, list[i - 1], list[i + 1])}</section></div>`;
+  function renderDetail(s, prev, next){
+    const el = document.getElementById('pmain');
+    el.innerHTML = detail(s, prev, next);
     D.wirePeople(el);
     wireDetail(s);
   }
@@ -426,11 +430,11 @@
 
   // Arrow keys move between participants
   addEventListener('keydown', e => {
-    if (st.view !== 'people' || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || document.querySelector('dialog[open]')) return;
+    if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || document.querySelector('dialog[open]')) return;
     if (!['ArrowUp','ArrowDown'].includes(e.key)) return;
     const items = [...document.querySelectorAll('.pside .pitem')], i = items.findIndex(b => b.classList.contains('on'));
     const j = i + (e.key === 'ArrowUp' ? -1 : 1);
-    if (items[j]) { e.preventDefault(); D.openPerson(items[j].dataset.p); document.querySelector('.pside .pitem.on')?.focus(); }
+    if (items[j]) { e.preventDefault(); D.openPerson(items[j].dataset.p || null); document.querySelector('.pside .pitem.on')?.focus(); }
   });
 
   D.start({render});
