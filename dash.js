@@ -1,10 +1,11 @@
-/* Shared code for results.html (final test, was Link B) and archive/results-a.html (archived Link A).
-   Plain JS, no libraries. Each page calls Dash.start({mode, render}). */
+/* Data and page chrome for results.html (final test, versions A/B/C).
+   The archived Link A dashboard uses its own frozen copy in archive/dash.js.
+   Plain JS, no libraries. results.html calls Dash.start({render}). */
 window.Dash = (() => {
-  const TARGET = 9;                 // planned participants per link
+  const TARGET = 6;                 // planned participants per version
+  const VERSIONS = ['A', 'B', 'C'];
   const POLL_MS = 10000, STORY_S = 20, ENDCARD_FROM = 17, LEFT_ZONE = 125;
-  // Link B is the final test (results.html); Link A is archived (archive/results-a.html, which uses <base href="../">)
-  const PAGES = {A:'archive/results-a.html', B:'results.html'};
+  const CARD = {x:24, y:482, w:328, h:80};   // sticker card in the 375×812 frame
 
   // ---------- Labels ----------
   const AREAS = {
@@ -26,12 +27,12 @@ window.Dash = (() => {
   const PARTS = {'left-third':'left side','right-third':'right side','center':'center','title':'title','show-art':'show art',
     'content-type':'“HIGHLIGHTS” label','iheart-logo':'iHeart logo','icon':'icon','text':'text','chevron':'arrow','right':'right side',
     'send-message':'message field','like':'like','send':'send'};
-  const OUTCOME = {
-    A:{first:'Link on the first tap', later:'Found it after other taps', never:'Never found it'},
-    B:{first:'Link on the first try', later:'Left, came back, found it', never:'Never found it'},
-  };
-  const OUT_COLOR = {first:'var(--first)', later:'var(--later)', never:'var(--never)'};
-  const ORDER = {first:0, later:1, never:2};
+  const CARD_PARTS = {'title':'Title','show-art':'Show art','content-type':'“HIGHLIGHTS” label','iheart-logo':'iHeart logo','':'Card background'};
+  const OUTCOME = {first:'Finished on the 1st try', later:'Finished after more tries', never:'Didn’t finish', none:'Opened the link, didn’t start'};
+  const OUT_SHORT = {first:'1st try', later:'more tries', never:'didn’t finish', none:'didn’t start'};
+  const OUT_COLOR = {first:'var(--first)', later:'var(--later)', never:'var(--never)', none:'var(--none)'};
+  const RESULT = {app:'opened iHeart', next:'went to the next story', prev:'went to the previous story', task:'came back to the task page',
+    restart:'restarted that story', end:'nothing (last story)', pause:'paused the story (press and hold)', nothing:'nothing happened'};
 
   // ---------- Helpers ----------
   const cat = el => el === 'prev-story' || el === 'next-story' ? 'otherstory' : el === 'reply-bar' ? 'igui' : el === 'attribution-link' ? 'link'
@@ -41,168 +42,145 @@ window.Dash = (() => {
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const median = a => { a = a.filter(x => x != null && !isNaN(x)); if (!a.length) return null; const s = [...a].sort((x,y)=>x-y), m = s.length>>1; return s.length%2 ? s[m] : (s[m-1]+s[m])/2; };
   const fmtS = ms => ms == null ? '–' : (ms/1000 < 10 ? (ms/1000).toFixed(1) : Math.round(ms/1000)) + ' s';
-  const fmtN = n => n == null ? '–' : (Number.isInteger(n) ? n : n.toFixed(1));
   const truthy = v => v === true || v === 'TRUE' || v === 'true';
   const device = ua => !ua ? '–' : /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'Other';
+  const isDesktop = s => /Mac|Windows/.test(device(s.ua));
   const ord = n => n + (n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th');
   const people = n => n === 1 ? '1 person' : n + ' people';
-  const byOutcome = (a, b) => ORDER[a.outcome] - ORDER[b.outcome] || (a.tapsToReach ?? 1e9) - (b.tapsToReach ?? 1e9) || (a.timeToLink ?? 1e12) - (b.timeToLink ?? 1e12) || String(a.id).localeCompare(String(b.id));
-  const byStart = (a, b) => String(a.started).localeCompare(String(b.started));
-  const pid = s => `<button class="pid" data-id="${esc(s.id)}" title="${esc(OUTCOME[s.mode][s.outcome])}"><i style="background:${OUT_COLOR[s.outcome]}"></i>${esc(s.id)}</button>${s.debug ? '<span class="tag">test</span>' : ''}`;
-  const startedAt = s => s.started ? new Date(s.started).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}) : '–';
+  const when = iso => iso ? new Date(iso).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}) : '–';
+  const versionOf = id => /^V[ABC]-/.test(id) ? id[1] : id.startsWith('HB-') ? 'A' : null; // HB- = final test before versions; HA-/HL- = archived Link A
 
   // ---------- State ----------
-  const state = {data:{taps:[], events:[]}, sample:false, selected:null, mode:'A', render:null, lastSig:'', lastOk:null};
+  const state = {data:{taps:[], events:[]}, sample:false, view:'summary', version:'all', person:null, render:null, lastSig:'', lastOk:null};
 
   // ---------- Sessions ----------
   const SCREEN = {'story':'main','story-prev':'prev','story-next':'next'};
-  function timeline(s){ // which story was on screen over time (Link B)
+  const navTo = (from, type) => from === 'main' ? (type === 'nav_prev' ? 'prev' : 'next')
+    : from === 'prev' ? (type === 'nav_prev' ? 'prev' : 'main') : (type === 'nav_prev' ? 'main' : 'next');
+  function timeline(s){ // which story was on screen over time
     const segs = []; let cur = 'main', t = 0;
     const push = (to, at) => { if (at > t) segs.push({kind:cur, t0:t, t1:at}); cur = to; t = Math.max(t, at); };
     s.events.forEach(e => {
-      if (e.type.startsWith('nav_')) {
-        const from = SCREEN[e.screen] || cur; let to = from;
-        if (from === 'main') to = e.type === 'nav_prev' ? 'prev' : 'next';
-        else if (from === 'prev') to = e.type === 'nav_prev' ? 'prev' : 'main';
-        else if (from === 'next') to = e.type === 'nav_prev' ? 'main' : 'next';
-        push(to, e.t_ms);
-      } else if (e.type === 'app_opened') push('app', e.t_ms);
-      else if (e.type === 'back_to_instagram') push('main', e.t_ms);
+      if (e.type.startsWith('nav_')) { const from = SCREEN[e.screen] || cur, to = navTo(from, e.type); if (to !== cur || from !== cur) push(to, e.t_ms); }
+      else if (e.type === 'app_opened') push('app', e.t_ms);
       else if (e.type === 'page_hidden' && cur !== 'gone') push('gone', e.t_ms);
     });
-    const lastTap = s.taps.length ? s.taps[s.taps.length-1].t_ms : 0, lastEv = s.events.length ? s.events[s.events.length-1].t_ms : 0;
-    if (cur !== 'gone') push('gone', Math.max(t + 1500, lastTap + 1500, lastEv));
+    if (cur !== 'gone') push('gone', Math.max(t + 1500, s.lastT));
     return segs.filter(g => g.kind !== 'gone');
   }
-  function sessions(includeTest){
+
+  function build(includeTest){
     const by = new Map();
-    const get = id => { if (!by.has(id)) by.set(id, {id:String(id), taps:[], events:[], debug:false, ua:'', started:null}); return by.get(id); };
-    state.data.events.forEach(e => { if (!e.session) return; const s = get(e.session); s.events.push({...e, type:String(e.type || ''), t_ms:+e.t_ms || 0});
-      if (e.type === 'story_start') { s.debug = truthy(e.debug); s.ua = e.user_agent || ''; s.started = e.received_at; } });
+    const get = id => { if (!by.has(id)) by.set(id, {id:String(id), taps:[], events:[], debug:false, ua:'', viewport:'', openedAt:null, startAt:null}); return by.get(id); };
+    state.data.events.forEach(e => { if (!e.session) return; const s = get(e.session);
+      s.events.push({...e, type:String(e.type || ''), t_ms:+e.t_ms || 0});
+      if (e.type === 'page_open' || e.type === 'story_start') { if (truthy(e.debug)) s.debug = true; if (e.user_agent) s.ua = e.user_agent; if (e.viewport) s.viewport = e.viewport; }
+      if (e.type === 'page_open' && !s.openedAt) s.openedAt = e.received_at;
+      if (e.type === 'story_start') s.startAt = e.received_at; });
     state.data.taps.filter(t => t.session && String(t.screen).startsWith('story')).forEach(t => get(t.session).taps.push({...t,
-      x:+t.x, y:+t.y, t_ms:+t.t_ms || 0, seq:+t.seq || 0, story_loop:+t.story_loop || 0,
+      x:+t.x, y:+t.y, t_ms:+t.t_ms || 0, seq:+t.seq || 0, long_press:truthy(t.long_press),
       video_time: t.video_time === '' || t.video_time == null ? null : +t.video_time}));
-    const out = {A:[], B:[]};
+
+    const all = [];
     by.forEach(s => {
-      if (!s.started && !s.taps.length) return;
+      s.version = versionOf(s.id); if (!s.version) return;
       s.taps.sort((a,b) => a.seq - b.seq); s.events.sort((a,b) => a.t_ms - b.t_ms);
-      s.mode = s.id.startsWith('HB-') ? 'B' : 'A';
-      s.linkIdx = s.taps.findIndex(t => t.element === 'attribution-link');
-      s.found = s.linkIdx >= 0; s.firstTry = s.linkIdx === 0;
-      s.outcome = s.firstTry ? 'first' : s.found ? 'later' : 'never';
-      s.tapsToReach = s.found ? s.linkIdx + 1 : null;
-      s.timeToLink = s.found ? s.taps[s.linkIdx].t_ms : null;
-      s.firstDelay = s.taps.length ? s.taps[0].t_ms : null;
-      s.before = s.found ? s.taps.slice(0, s.linkIdx) : s.taps;
-      s.loops = Math.max(0, ...s.events.filter(e => e.type === 'story_loop').map(e => +e.loop || 0));
+      s.started = !!s.startAt || s.taps.length > 0;
+      s.opened = s.openedAt || s.startAt || (s.taps[0] && s.taps[0].received_at) || (s.events[0] && s.events[0].received_at) || null;
+      s.lastT = Math.max(0, ...s.taps.map(t => t.t_ms), ...s.events.map(e => e.t_ms));
+      s.segments = s.started ? timeline(s) : [];
+      const mains = s.segments.filter(g => g.kind === 'main');
+      s.visits = mains.length;
+      const visitAt = t => { let v = 1; mains.forEach((g, i) => { if (g.t0 <= t + 1) v = i + 1; }); return v; };
+
+      // What each tap did: match it to the story change it caused
+      const used = new Set();
+      s.taps.forEach(t => {
+        t.onTask = t.screen === 'story';
+        t.visit = t.onTask ? visitAt(t.t_ms) : null;
+        if (t.onTask && t.element === 'attribution-link') { t.result = 'app'; return; }
+        if (t.long_press) { t.result = 'pause'; return; }
+        const nav = s.events.find(e => e.type.startsWith('nav_') && e.type !== 'nav_auto' && !used.has(e) && e.screen === t.screen && e.t_ms >= t.t_ms - 50 && e.t_ms - t.t_ms < 4000);
+        if (!nav) { t.result = 'nothing'; return; }
+        used.add(nav);
+        const from = SCREEN[t.screen], to = navTo(from, nav.type);
+        t.result = to === 'main' ? (from === 'main' ? 'restart' : 'task') : from === to ? (to === 'next' ? 'end' : 'restart') : to;
+      });
+      s.tries = s.taps.filter(t => t.onTask);
+      s.tries.forEach((t, i) => t.try = i + 1);
+      s.away = s.taps.filter(t => !t.onTask);
+
       const opened = s.events.find(e => e.type === 'app_opened');
-      s.opened = !!opened || s.found;
-      s.wentBack = s.events.some(e => e.type === 'back_to_instagram');
-      const leave = opened && s.events.find(e => e.t_ms > opened.t_ms && (e.type === 'back_to_instagram' || e.type === 'page_hidden'));
-      s.appTime = leave ? leave.t_ms - opened.t_ms : null; s.appLeave = leave ? leave.type : null;
-      // What they did in the iHeart player (final Link B: like, mute, pause/play, drag the progress bar, replay)
+      s.linkTap = s.tries.find(t => t.element === 'attribution-link') || null;
+      s.done = !!opened || !!s.linkTap;
+      s.doneTry = s.linkTap ? s.linkTap.try : null;
+      s.doneVisit = s.linkTap ? s.linkTap.visit : null;
+      s.timeToDone = opened ? opened.t_ms : s.linkTap ? s.linkTap.t_ms + 1950 : null;
+      s.outcome = !s.started ? 'none' : !s.done ? 'never' : s.doneTry === 1 ? 'first' : 'later';
+      s.firstTry = s.tries[0] || null;
+      s.firstDelay = s.taps.length ? s.taps[0].t_ms : null;
+
+      // Searching and frustration signals
+      s.cardTaps = s.tries.filter(t => t.element === 'sticker-card');
+      s.cardVisits = new Set(s.cardTaps.map(t => t.visit)).size;
+      s.cardRepeat = s.cardTaps.some((t, i) => (t.result === 'next' || t.result === 'prev') && s.cardTaps.slice(i + 1).length > 0);
+      s.wrong = s.tries.filter(t => t.result !== 'app');
+      s.trips = s.tries.filter(t => t.result === 'next' || t.result === 'prev').length;
+      s.autoAdv = s.events.filter(e => e.type === 'nav_auto' && e.screen === 'story').length;
+      s.holds = s.taps.filter(t => t.long_press).length;
+      s.endcardLink = !!(s.linkTap && s.linkTap.video_time != null && s.linkTap.video_time >= ENDCARD_FROM);
+      s.lastActive = s.done ? s.timeToDone : (s.events.find(e => e.type === 'page_hidden') || {}).t_ms ?? s.lastT;
+
+      // iHeart player
+      const leave = opened && s.events.find(e => e.t_ms > opened.t_ms && e.type === 'page_hidden');
+      s.appTime = leave ? leave.t_ms - opened.t_ms : null;
       const ev = k => s.events.filter(e => e.type === k || e.type.startsWith(k + '_')).length;
       s.player = {like:ev('app_like'), unlike:ev('app_unlike'), mute:ev('app_mute'), unmute:ev('app_unmute'), pause:ev('app_pause'), play:ev('app_play'), replay:ev('app_replay'), seek:ev('app_seek')};
-      s.playerUsed = Object.values(s.player).some(v => v > 0);
-      s.started = s.started || (s.taps[0] && s.taps[0].received_at) || null;
-      // Link B: first action and journey through the stories
-      const ft = s.taps[0], firstNav = s.events.find(e => e.type.startsWith('nav_'));
-      if (ft && ft.element === 'attribution-link') s.firstAction = 'link';
-      else if (ft && (!firstNav || ft.t_ms <= firstNav.t_ms + 50)) s.firstAction = ft.screen === 'story' && ft.x < LEFT_ZONE ? 'prev' : 'next';
-      else if (firstNav && firstNav.type === 'nav_auto') s.firstAction = 'auto';
-      else s.firstAction = 'none';
-      s.firstWrong = !s.firstTry && ft ? ft : null;
-      s.segments = s.mode === 'B' ? timeline(s) : [];
-      const away = s.segments.filter(g => g.kind === 'prev' || g.kind === 'next');
-      s.awayTime = s.outcome === 'later' && away.length ? away.reduce((a,g) => a + g.t1 - g.t0, 0) : null;
-      s.journey = s.segments.filter(g => g.kind !== 'app').map(g => g.kind).filter((k,i,a) => i === 0 || a[i-1] !== k);
-      if (includeTest || !s.debug) out[s.mode].push(s);
+      s.playerUsed = ['like','mute','pause','replay','seek'].some(k => s.player[k] > 0);
+      all.push(s);
     });
-    out.A.sort(byOutcome); out.B.sort(byOutcome);
-    return out;
-  }
-  // Tap areas up to the link, repeats collapsed (for the CSV)
-  function pathOf(s){
-    const steps = [];
-    s.before.forEach(t => { const c = cat(t.element); if (steps.length && steps[steps.length-1].c === c) steps[steps.length-1].n++; else steps.push({c, n:1}); });
-    return steps;
+
+    // P1, P2… in the order people opened the link (test sessions get T1, T2…)
+    all.sort((a, b) => String(a.opened || '').localeCompare(String(b.opened || '')) || a.id.localeCompare(b.id));
+    let p = 0, tn = 0;
+    all.forEach(s => { s.p = s.debug ? 'T' + (++tn) : 'P' + (++p); s.n = s.debug ? 1000 + tn : p; });
+    return all.filter(s => includeTest || !s.debug);
   }
 
-  // ---------- Shared pieces of the page ----------
-  function counts(S){ return {first:S.filter(s => s.outcome === 'first').length, later:S.filter(s => s.outcome === 'later').length, never:S.filter(s => s.outcome === 'never').length}; }
+  function inScope(all){ return state.version === 'all' ? all : all.filter(s => s.version === state.version); }
 
-  function renderCompare(el, G){
-    const card = m => {
-      const S = G[m], n = S.length, here = m === state.mode, c = counts(S);
-      const prog = n > TARGET ? `${n} sessions · planned ${TARGET}` : `${n} of ${TARGET} so far`;
-      const sq = S.map(s => {
-        const t = `${s.id} · ${OUTCOME[m][s.outcome]}${s.found ? ' · ' + ord(s.tapsToReach) + ' tap, ' + fmtS(s.timeToLink) : ''}`;
-        return here
-          ? `<button class="sq ${s.id === state.selected ? 'on' : ''} ${s.debug ? 'test' : ''}" style="background:${OUT_COLOR[s.outcome]}" data-id="${esc(s.id)}" title="${esc(t)}" aria-label="${esc(t)}"></button>`
-          : `<a class="sq ${s.debug ? 'test' : ''}" style="background:${OUT_COLOR[s.outcome]}" href="${PAGES[m]}#s=${encodeURIComponent(s.id)}" title="${esc(t)}" aria-label="${esc(t)}"></a>`;
-      }).join('') + Array(Math.max(0, TARGET - n)).fill('<span class="sq empty" title="Not run yet"></span>').join('');
-      return `<section class="ccard ${here ? 'here' : ''}">
-        <header><h3>${m === 'A' ? 'Link A <span>· archived · taps do nothing</span>' : (state.mode === 'B' ? 'Participants <span>· realistic Instagram</span>' : 'Link B <span>· final · realistic Instagram</span>')}</h3>
-        <span class="prog">${prog}${here ? '' : ` · <a href="${PAGES[m]}">open</a>`}</span></header>
-        <div class="squares">${sq}</div>
-        <div class="counts">${['first','later','never'].map(k => `<span><i style="background:${OUT_COLOR[k]}"></i><b>${c[k]}</b> ${esc(OUTCOME[m][k].toLowerCase())}</span>`).join('')}</div>
-      </section>`;
-    };
-    // Link A is archived: on the main page its card only appears if it has sessions
-    const showA = state.mode === 'A'; // Link A is archived: the final results page shows only the final test
-    el.style.gridTemplateColumns = showA ? '' : '1fr';
-    el.innerHTML = (showA ? card('A') : '') + card('B');
-    wireSelect(el);
-  }
+  // ---------- Small shared pieces ----------
+  const sq = (s, extra = '') => `<button class="sq ${s.p === state.person ? 'on' : ''} ${extra}" style="background:${OUT_COLOR[s.outcome]}" data-p="${esc(s.p)}" title="${esc(`${s.p} · version ${s.version} · ${OUTCOME[s.outcome]}`)}" aria-label="${esc(`${s.p}, ${OUTCOME[s.outcome]}`)}"><span>${esc(s.p)}</span></button>`;
+  const pid = s => `<button class="pid" data-p="${esc(s.p)}"><i style="background:${OUT_COLOR[s.outcome]}"></i>${esc(s.p)}</button>`;
+  const vtag = s => `<span class="vtag v${s.version}">${s.version}</span>`;
+  const PLAYER_LABEL = {like:'liked', mute:'muted', unmute:'unmuted', pause:'paused', replay:'replayed', seek:'dragged the progress bar'};
+  const playerActions = s => Object.entries(PLAYER_LABEL).filter(([k]) => s.player[k]).map(([k, l]) => l + (s.player[k] > 1 ? ' ×' + s.player[k] : ''));
 
-  // What someone did in the iHeart player, as short labels
-  const PLAYER_LABEL = {like:'liked', unlike:'un-liked', mute:'muted', unmute:'unmuted', pause:'paused', play:'played', replay:'replayed', seek:'dragged the progress bar'};
-  function playerActions(s){
-    return Object.entries(PLAYER_LABEL).filter(([k]) => s.player[k] && k !== 'play' && k !== 'unlike')
-      .map(([k, l]) => l + (s.player[k] > 1 ? ' ×' + s.player[k] : ''));
-  }
+  // Clicking a person anywhere opens their page
+  function openPerson(p){ state.view = 'people'; state.person = p; setHash(); rerender(); window.scrollTo({top:0}); }
+  function wirePeople(root){ root.querySelectorAll('[data-p]').forEach(b => { b.onclick = e => { e.stopPropagation(); openPerson(b.dataset.p); }; }); }
 
-  // People who opened iHeart: how long they stayed, what they did in the player, how they left
-  function renderAfter(el, S){
-    const O = S.filter(s => s.opened);
-    if (!O.length) { el.innerHTML = '<div class="empty">Nobody has opened iHeart yet.</div>'; return; }
-    const back = O.filter(s => s.wentBack), quick = back.filter(s => s.appTime != null && s.appTime < 10000);
-    const maxMs = Math.max(30000, Math.ceil(Math.max(0, ...O.map(s => s.appTime || 0)) / 10000) * 10000);
-    const rows = [...O].sort((a,b) => (b.wentBack - a.wentBack) || (a.appTime ?? 1e12) - (b.appTime ?? 1e12));
-    const used = O.filter(s => s.playerUsed), n = k => O.filter(s => s.player[k]).length;
-    el.innerHTML = `<div class="plist">${rows.map(s => {
-      const on = s.id === state.selected ? ' style="background:var(--sel)"' : '';
-      const end = s.wentBack ? `went back to Instagram after <b>${fmtS(s.appTime)}</b>` : s.appLeave === 'page_hidden' ? `<b>${fmtS(s.appTime)}</b> in iHeart, then closed it` : 'still in iHeart when the session ended';
-      const w = s.appTime != null ? Math.max(1.5, 100 * s.appTime / maxMs) : 100;
-      const color = s.wentBack ? 'var(--sPrev)' : 'var(--first)';
-      const acts = playerActions(s);
-      return `<div${on}>${pid(s)}</div><div${on}><div class="track"><i style="width:${w}%;background:${color};${s.appTime == null ? 'opacity:.35' : ''}"></i></div></div>` +
-        `<div class="end"${on}><span>${end}</span></div><div class="acts"${on}>${acts.length ? acts.map(a => `<span class="act">${esc(a)}</span>`).join('') : '<span class="none">didn’t use the controls</span>'}</div>`;
-    }).join('')}</div>
-    <div class="legend"><span><i class="sqr" style="background:var(--first)"></i>Time in the iHeart player</span>${back.length ? '<span><i class="sqr" style="background:var(--sPrev)"></i>Went back to Instagram</span>' : ''}<span>Full bar width = ${Math.round(maxMs/1000)} s</span></div>
-    <div class="read"><b>${used.length} of ${O.length}</b> who reached the iHeart player used its controls${used.length
-      ? `: ${[['like','liked it'],['pause','paused'],['seek','dragged the progress bar'],['mute','muted'],['replay','replayed']].filter(([k]) => n(k)).map(([k, l]) => `${n(k)} ${l}`).join(', ')}.` : '.'}
-      ${back.length ? ` ${back.length} went back to Instagram${quick.length ? `, ${quick.length} within 10 seconds (${quick.map(s => esc(s.id)).join(', ')})` : ''}.` : ''}
-      Watch the recordings for whether the player was what they expected.</div>`;
-    wireSelect(el);
+  // ---------- URL hash: #view=people&p=P3&v=A ----------
+  function readHash(){
+    const h = new URLSearchParams(location.hash.slice(1));
+    if (h.get('v') && (h.get('v') === 'all' || VERSIONS.includes(h.get('v')))) state.version = h.get('v');
+    state.view = h.get('view') === 'people' ? 'people' : 'summary';
+    if (h.get('p')) { state.person = h.get('p'); state.view = 'people'; }
+    if (h.get('s')) state.pendingCode = h.get('s');     // old links: #s=<session code>
   }
-
-  // ---------- Selection ----------
-  function select(id, scrollTo){
-    state.selected = state.selected === id ? null : id;
-    rerender();
-    if (scrollTo && state.selected) { const t = document.getElementById(scrollTo); if (t) t.scrollIntoView({behavior:'smooth', block:'center'}); }
-  }
-  function wireSelect(root, scrollTo){
-    root.querySelectorAll('[data-id]').forEach(b => { if (b.tagName === 'A') return;
-      b.onclick = e => { e.stopPropagation(); select(b.dataset.id, b.dataset.scroll || scrollTo); }; });
+  function setHash(){
+    const h = new URLSearchParams();
+    if (state.version !== 'all') h.set('v', state.version);
+    if (state.view === 'people') { h.set('view', 'people'); if (state.person) h.set('p', state.person); }
+    history.replaceState(null, '', location.pathname + (h.toString() ? '#' + h : ''));
   }
 
   // ---------- Top bar, banner, dialogs ----------
   function mountChrome(){
     document.getElementById('bar').innerHTML = `<div class="wrap">
       <h1>Highlights share <span>· Instagram tap study</span></h1>
-      <nav class="tabs" aria-label="Dashboards"><a href="${PAGES.B}" ${state.mode === 'B' ? 'aria-current="page"' : ''}>Results</a><a href="${PAGES.A}" ${state.mode === 'A' ? 'aria-current="page"' : ''}>Link A (archived)</a></nav>
+      <div class="segc" id="viewSeg" role="group" aria-label="View"><button data-view="summary">Summary</button><button data-view="people">Participants</button></div>
+      <div class="segc" id="verSeg" role="group" aria-label="Version"><button data-v="all">All versions</button>${VERSIONS.map(v => `<button data-v="${v}">${v}</button>`).join('')}</div>
       <label class="toggle"><input type="checkbox" id="incTest"> Include my test sessions</label>
       <div class="status" id="status"><i></i><span>Connecting</span></div>
       <button class="btn" id="exportBtn">Download CSV</button>
@@ -213,17 +191,21 @@ window.Dash = (() => {
     document.body.insertAdjacentHTML('beforeend', `
       <dialog id="clearDlg"><form method="dialog">
         <h3>Clear all data?</h3>
-        <p>This clears Link A and Link B together, and the dashboards start again from zero. Nothing is lost: the current data is moved to “archive” tabs in your Google Sheet, which you can delete there later.</p>
+        <p>This clears every version (and the archived Link A data), and the dashboard starts again from zero at P1. Nothing is lost: the current data is moved to “archive” tabs in your Google Sheet, which you can delete there later.</p>
         <p id="clearMsg" style="color:var(--first);display:none"></p>
         <div class="row"><button class="btn" value="cancel">Cancel</button><button class="btn danger" id="clearGo" value="go">Clear data</button></div>
       </form></dialog>
       <dialog id="settings"><form method="dialog">
         <h3>Connect your Google Sheet</h3>
-        <p>Paste the web app URL from Apps Script and the dashboard key you set in the script. They’re saved in this browser only and shared by both dashboards.</p>
+        <p>Paste the web app URL from Apps Script and the dashboard key you set in the script. They’re saved in this browser only.</p>
         <label for="urlIn">Web app URL</label><input id="urlIn" placeholder="https://script.google.com/macros/s/…/exec">
         <label for="keyIn">Dashboard key</label><input id="keyIn" type="password" placeholder="The DASHBOARD_KEY from the script">
         <div class="row"><button class="btn" value="cancel">Cancel</button><button class="btn primary" value="save">Save and connect</button></div>
       </form></dialog>`);
+  }
+  function syncChrome(){
+    document.querySelectorAll('#viewSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === state.view));
+    document.querySelectorAll('#verSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === state.version));
   }
 
   const store = {
@@ -233,6 +215,8 @@ window.Dash = (() => {
   const cfg = () => ({ url: store.get('tapstudy.url') || (window.STUDY_CONFIG && window.STUDY_CONFIG.sheetUrl) || '', key: store.get('tapstudy.key') || '' });
 
   function wireChrome(){
+    document.querySelectorAll('#viewSeg button').forEach(b => b.onclick = () => { state.view = b.dataset.view; setHash(); rerender(); });
+    document.querySelectorAll('#verSeg button').forEach(b => b.onclick = () => { state.version = b.dataset.v; setHash(); rerender(); });
     const dlg = document.getElementById('settings'), urlIn = document.getElementById('urlIn'), keyIn = document.getElementById('keyIn');
     const openSettings = () => { const c = cfg(); urlIn.value = c.url; keyIn.value = c.key; dlg.showModal(); };
     document.getElementById('settingsBtn').onclick = openSettings;
@@ -251,34 +235,34 @@ window.Dash = (() => {
       try {
         const r = await fetch(`${c.url}?key=${encodeURIComponent(c.key)}&action=clear&t=${Date.now()}`); const j = await r.json();
         if (!j.cleared) throw new Error(j.error === 'wrong_key' ? 'Wrong dashboard key.' : 'The script didn’t confirm. Update the Apps Script code to the latest version.');
-        clearDlg.close(); state.selected = null; state.lastSig = ''; state.data = {taps:[], events:[]}; rerender(); poll();
+        clearDlg.close(); state.person = null; state.lastSig = ''; state.data = {taps:[], events:[]}; rerender(); poll();
       } catch (e) { clearMsg.textContent = 'Couldn’t clear: ' + e.message; clearMsg.style.display = 'block'; clearGo.disabled = false; clearGo.textContent = 'Try again'; }
     };
     document.getElementById('exportBtn').onclick = exportCsv;
   }
 
-  // ---------- Download CSV: both links, one row per story tap, participant summary on every row ----------
+  // ---------- Download CSV: one row per tap (story screens), participant summary on every row ----------
   function exportCsv(){
-    const G = sessions(document.getElementById('incTest').checked);
-    const cols = ['link','session','test','device','started','outcome','reached_iheart','taps_to_reach_iheart','time_to_link_s','first_tap_after_s',
-      'loops_watched','first_action','journey','time_away_s','opened_iheart','time_in_iheart_s','went_back_to_instagram','player_actions','tap_path',
-      'tap_number','on_screen','element','part','label','area','is_attribution_link','x','y','time_s','video_time_s','story_loop','long_press','press_ms','input'];
+    const S = inScope(build(document.getElementById('incTest').checked));
+    const cols = ['participant','version','session_code','test','device','opened_link_at','outcome','finished','finished_on_try','finished_on_visit','time_to_finish_s',
+      'tries','visits_to_task_page','first_tap','first_tap_after_s','sticker_card_taps','tapped_card_again_after_leaving','wrong_way_trips','story_ran_out','press_and_hold',
+      'link_during_end_card','time_in_iheart_s','player_actions',
+      'tap_number','on_screen','visit','try_number','element','part','label','area','what_happened','x','y','time_s','video_time_s','long_press','press_ms','input'];
     const q = v => { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v; };
     const sec = ms => ms == null ? '' : (ms/1000).toFixed(1);
-    const STORY = {main:'iHeart story', prev:'previous story', next:'next story'};
     const lines = [cols.join(',')];
-    [...G.A.sort(byStart), ...G.B.sort(byStart)].forEach(s => {
-      const path = pathOf(s).map(x => AREAS[x.c].label + (x.n > 1 ? ' x' + x.n : '')).concat(s.found ? ['Play on iHeartRadio'] : []).join(' > ');
-      const base = [s.mode, s.id, s.debug, device(s.ua), s.started, OUTCOME[s.mode][s.outcome], s.found, s.tapsToReach ?? '', sec(s.timeToLink), sec(s.firstDelay),
-        s.mode === 'A' ? s.loops : '', s.mode === 'B' ? s.firstAction : '', s.mode === 'B' ? s.journey.map(k => STORY[k]).join(' > ') : '', sec(s.awayTime),
-        s.opened, sec(s.appTime), s.wentBack, playerActions(s).join('; '), path];
+    [...S].sort((a,b) => a.n - b.n).forEach(s => {
+      const base = [s.p, s.version, s.id, s.debug, device(s.ua), s.opened, OUTCOME[s.outcome], s.done, s.doneTry ?? '', s.doneVisit ?? '', sec(s.timeToDone),
+        s.tries.length, s.visits, s.firstTry ? name(s.firstTry.element, s.firstTry.part) : '', sec(s.firstDelay), s.cardTaps.length, s.cardRepeat, s.trips, s.autoAdv, s.holds,
+        s.endcardLink, sec(s.appTime), playerActions(s).join('; ')];
       if (!s.taps.length) lines.push([...base, ...Array(cols.length - base.length).fill('')].map(q).join(','));
-      s.taps.forEach((t, i) => lines.push([...base, i + 1, t.screen, t.element, t.part, name(t.element, t.part), AREAS[cat(t.element)].label,
-        t.element === 'attribution-link', t.x, t.y, (t.t_ms/1000).toFixed(2), t.video_time, t.story_loop, truthy(t.long_press), t.press_ms, t.pointer].map(q).join(',')));
+      s.taps.forEach((t, i) => lines.push([...base, i + 1, t.screen, t.visit ?? '', t.try ?? '', t.element, t.part, name(t.element, t.part), AREAS[cat(t.element)].label,
+        RESULT[t.result] || '', t.x, t.y, (t.t_ms/1000).toFixed(2), t.video_time, t.long_press, t.press_ms, t.pointer].map(q).join(',')));
     });
     const d = new Date(), stamp = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\n')], {type:'text/csv'}));
-    a.download = `highlights-tap-study-${stamp}${state.sample ? '-SAMPLE' : ''}.csv`; document.body.appendChild(a); a.click(); a.remove();
+    a.download = `highlights-tap-study-${state.version === 'all' ? 'all' : 'version-' + state.version}-${stamp}${state.sample ? '-SAMPLE' : ''}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
   }
 
   // ---------- Live data ----------
@@ -304,89 +288,81 @@ window.Dash = (() => {
 
   function rerender(){
     const inc = document.getElementById('incTest');
-    const G = sessions(inc && inc.checked);
-    state.render(G[state.mode], G);
+    const all = build(inc && inc.checked);
+    if (state.pendingCode) { const s = all.find(x => x.id === state.pendingCode); if (s) { state.person = s.p; state.view = 'people'; } state.pendingCode = null; }
+    syncChrome();
+    state.render(inScope(all), all);
   }
 
-  function start({mode, render}){
-    state.mode = mode; state.render = render;
-    mountChrome(); wireChrome();
-    const h = decodeURIComponent(location.hash || '');
-    if (h.startsWith('#s=')) state.selected = h.slice(3);
+  function start({render}){
+    state.render = render;
+    readHash(); mountChrome(); wireChrome();
+    addEventListener('hashchange', () => { readHash(); rerender(); });
     setInterval(() => { const el = document.getElementById('status');
       if (state.lastOk && el.classList.contains('live')) { const s = Math.round((Date.now() - state.lastOk)/1000); el.querySelector('span').textContent = `Live · updated ${s < 5 ? 'just now' : s + ' s ago'}`; } }, 1000);
     setInterval(poll, POLL_MS);
     poll();
   }
 
-  // ---------- Sample data: 9 + 9 made-up sessions, shown only until a Sheet is connected ----------
+  // ---------- Sample data: made-up sessions for versions A, B and C, shown only until a Sheet is connected ----------
   function sampleData(){
-    let seed = 23; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const between = (a, b) => a + rnd() * (b - a);
     const taps = [], events = [], now = Date.now();
-    const spots = {
-      'sticker-card|title':[190,560],'sticker-card|show-art':[64,557],'sticker-card|iheart-logo':[318,548],
-      'background-video|center':[190,360],'background-video|right-third':[320,330],'background-video|left-third':[55,330],
-      'username':[85,72],'avatar':[28,80],'action-send':[223,742],'action-more':[334,742],'progress-bar':[180,57]
-    };
-    const keys = Object.keys(spots), weights = [6,2,2,4,3,1,2,1,1,1,1];
-    const pick = () => { let r = rnd() * weights.reduce((a,b)=>a+b), i = 0; while ((r -= weights[i]) > 0) i++; return keys[i]; };
-    const code = p => (1200 + Math.floor(rnd()*8000)) + String.fromCharCode(65 + Math.floor(rnd()*26));
-    // Link A
-    const planA = ['first','later','later','first','never','later','later','first','never'];
-    planA.forEach((plan, p) => {
-      const id = 'HA-' + code(p), at = new Date(now - (9 - p) * 47 * 60000).toISOString();
-      events.push({session:id, type:'story_start', t_ms:0, user_agent: rnd() > .15 ? 'iPhone' : 'Android', debug:false, received_at:at});
-      let t = 1500 + rnd()*3000, seq = 0;
-      const before = plan === 'first' ? 0 : plan === 'later' ? 1 + Math.floor(rnd()*4) : 5 + Math.floor(rnd()*4);
-      for (let k = 0; k < before; k++) { const sp = pick(), [el, part] = sp.split('|');
-        taps.push({session:id, seq:++seq, screen:'story', element:el, part:part || '', x:spots[sp][0] + (rnd()-.5)*30, y:spots[sp][1] + (rnd()-.5)*24, t_ms:Math.round(t), story_loop:Math.floor(t/20000), long_press: rnd() > .93, received_at:at});
-        t += 1200 + rnd()*6000; }
-      if (plan !== 'never') {
-        taps.push({session:id, seq:++seq, screen:'story', element:'attribution-link', part:'text', x:100 + rnd()*60, y:91 + rnd()*5, t_ms:Math.round(t), story_loop:Math.floor(t/20000), long_press:false, received_at:at});
-        events.push({session:id, type:'app_opened', t_ms:Math.round(t + 1950), received_at:at});
-        events.push(rnd() > .7 ? {session:id, type:'back_to_instagram', t_ms:Math.round(t + 1950 + 3000 + rnd()*9000), received_at:at}
-                               : {session:id, type:'page_hidden', t_ms:Math.round(t + 1950 + 15000 + rnd()*40000), received_at:at});
+    const code = () => (1200 + Math.floor(rnd()*8000)) + String.fromCharCode(65 + Math.floor(rnd()*26));
+    // Wrong spots, weighted: the sticker card most of all
+    const WRONG = [
+      ['sticker-card','title',[112,340],[512,548],7], ['sticker-card','show-art',[38,90],[496,548],3], ['sticker-card','content-type',[112,215],[494,506],1],
+      ['sticker-card','iheart-logo',[300,342],[491,506],2], ['background-video','center',[140,240],[200,440],3], ['background-video','right-third',[262,360],[150,460],2],
+      ['background-video','left-third',[15,115],[150,460],1], ['username','',[62,110],[66,77],1], ['avatar','',[16,42],[66,92],1], ['action-send','',[214,236],[734,752],1]];
+    const pickWrong = () => { let r = rnd() * WRONG.reduce((a, w) => a + w[4], 0), i = 0; while ((r -= WRONG[i][4]) > 0) i++; return WRONG[i]; };
+    const UA = ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X)', 'Mozilla/5.0 (Linux; Android 15; Pixel 8)', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)'];
+    // [version, base chance of tapping the link on a try, most tries before giving up]
+    // (a base of 0 = never finds the link)
+    const PLAN = [['A',.25,6],['A',0,5],['B',.5,6],['A',.2,8],['C',.3,6],['B',.35,5],['A',.55,6],['C',0,4],['B',.25,7],['A',.15,6],['B',.45,6],['C',.4,6],['A',0,7],['C',.2,5]];
+    PLAN.forEach(([v, base, maxTries], i) => {
+      const id = 'V' + v + '-' + code(), at = new Date(now - (PLAN.length + 1 - i) * 29 * 60000).toISOString();
+      const ua = i === 9 ? UA[2] : rnd() > .2 ? UA[0] : UA[1];
+      let t = 0, seq = 0, screen = 'start', visitStart = 0;
+      const ev = (type, extra = {}) => events.push({session:id, type, t_ms:Math.round(t), screen, received_at:at, ...extra});
+      const tap = (el, part, x, y, extra = {}) => taps.push({session:id, seq:++seq, screen, element:el, part, x:+x.toFixed(1), y:+y.toFixed(1), t_ms:Math.round(t),
+        video_time: screen === 'story' ? +((t - visitStart)/1000).toFixed(2) : null, story_loop:0, pointer:'touch', press_ms:Math.round(between(70, 200)), long_press:false, received_at:at, ...extra});
+      ev('page_open', {debug:false, user_agent:ua, viewport:'390x844@3'});
+      screen = 'story'; ev('story_start', {debug:false, user_agent:ua, viewport:'390x844@3'});
+      t = between(1500, 6500);
+      let tries = 0, done = false;
+      while (tries < maxTries) {
+        if (rnd() < .1 && t - visitStart < 12000) {        // watched until the story ran out, then came back
+          t = visitStart + 20000; ev('nav_auto'); screen = 'story-next'; t += between(1500, 4000);
+          tap('next-story', 'left-third', between(30, 110), between(250, 600)); ev('nav_prev'); screen = 'story'; visitStart = t; t += between(1500, 5000); continue;
+        }
+        if (rnd() < .08) { tap('background-video', 'center', between(150, 230), between(250, 420), {long_press:true, press_ms:Math.round(between(700, 2200))}); ev('long_press_pause'); t += between(1500, 3500); }
+        tries++;
+        if (base > 0 && rnd() < Math.min(.9, base + .14 * (tries - 1))) {
+          tap('attribution-link', ['text','text','icon','chevron'][Math.floor(rnd()*4)], between(58, 205), between(86, 100));
+          ev('link_tapped'); t += 1950; screen = 'app'; ev('app_opened');
+          const act = type => { t += between(2000, 11000); ev(type); };
+          if (rnd() < .4) act('app_like');
+          if (rnd() < .45) { act('app_pause_video'); act('app_play_video'); }
+          if (rnd() < .35) act(rnd() < .7 ? 'app_seek_forward' : 'app_seek_back');
+          if (rnd() < .2) act('app_mute');
+          t += between(8000, 50000); ev('page_hidden'); done = true; break;
+        }
+        const w = pickWrong(), x = between(...w[2]), y = between(...w[3]), dir = x < LEFT_ZONE ? 'prev' : 'next';
+        tap(w[0], w[1], x, y); ev(dir === 'prev' ? 'nav_prev' : 'nav_next'); screen = 'story-' + dir; t += between(1200, 4000);
+        if (tries >= maxTries) break;
+        if (dir === 'next') { tap('next-story', 'left-third', between(25, 110), between(250, 600)); ev('nav_prev'); }
+        else { tap('prev-story', 'right', between(180, 350), between(250, 600)); ev('nav_next'); }
+        screen = 'story'; visitStart = t; t += between(1200, 6000);
       }
-      for (let l = 1; l <= Math.floor(t/20000); l++) events.push({session:id, type:'story_loop', loop:l, t_ms:l*20000, received_at:at});
+      if (!done) { t += 2000; ev('page_hidden'); }
     });
-    // Link B
-    const wrong = [['sticker-card','title',190,560],['sticker-card','show-art',64,557],['background-video','center',190,360],['background-video','right-third',320,330],
-      ['background-video','left-third',55,330],['avatar','',28,80],['username','',85,72],['sticker-card','iheart-logo',318,548]];
-    const W = [6,2,4,3,2,1,1,2], pickW = () => { let r = rnd() * W.reduce((a,b)=>a+b), i = 0; while ((r -= W[i]) > 0) i++; return wrong[i]; };
-    const planB = ['first','later','never','later','first','later','never','auto','later'];
-    planB.forEach((plan, p) => {
-      const id = 'HB-' + code(p), at = new Date(now - (9 - p) * 39 * 60000).toISOString(); let seq = 0;
-      events.push({session:id, type:'story_start', t_ms:0, user_agent: rnd() > .15 ? 'iPhone' : 'Android', debug:false, received_at:at});
-      let t = 1200 + rnd()*5000, found = false;
-      const tap = (screen, el, part, x, y, vt) => taps.push({session:id, seq:++seq, screen, element:el, part, x:x + (rnd()-.5)*24, y:y + (rnd()-.5)*20, t_ms:Math.round(t), video_time:vt, story_loop:0, received_at:at});
-      const ev = (type, screen) => events.push({session:id, type, screen, t_ms:Math.round(t), received_at:at});
-      if (plan === 'first') { if (rnd() < .5) t = 17200 + rnd()*2500; tap('story','attribution-link','text',120,93, +(t/1000).toFixed(2)); found = true; }
-      else if (plan === 'auto') { t = 20000; ev('nav_auto','story'); t += 2000 + rnd()*2000;
-        tap('story-next','next-story','left-third',50,420,null); ev('nav_prev','story-next');
-        const back = t; t += 3000 + rnd()*6000; tap('story','attribution-link','text',120,93, +((t - back)/1000).toFixed(2)); found = true; }
-      else {
-        const w = pickW(), dir = w[2] < LEFT_ZONE ? 'prev' : 'next';
-        tap('story', w[0], w[1], w[2], w[3], +(t/1000).toFixed(2)); ev(dir === 'prev' ? 'nav_prev' : 'nav_next', 'story');
-        t += 1500 + rnd()*3000;
-        if (plan === 'later') {
-          tap('story-' + dir, dir + '-story', dir === 'next' ? 'left-third' : 'right', dir === 'next' ? 50 : 300, 420, null);
-          ev(dir === 'next' ? 'nav_prev' : 'nav_next', 'story-' + dir);
-          const back = t; t += 2000 + rnd()*7000;
-          tap('story','attribution-link','text',120,93, +((t - back)/1000).toFixed(2)); found = true;
-        } else { tap('story-' + dir, dir + '-story', 'right', 300, 420, null); ev('nav_next', 'story-' + dir); }
-      }
-      if (found) { ev('link_tapped'); t += 1950; ev('app_opened');
-        const act = type => { t += 2000 + rnd()*9000; ev(type, 'app'); };
-        if (rnd() < .4) act('app_like');
-        if (rnd() < .45) { act('app_pause_video'); act('app_play_video'); }
-        if (rnd() < .35) act(rnd() < .7 ? 'app_seek_forward' : 'app_seek_back');
-        if (rnd() < .2) act('app_mute');
-        t += 8000 + rnd()*40000; ev('page_hidden'); }
-      else { t += 4000; ev('page_hidden'); }
-    });
+    // Someone who opened the link but never tapped "Tap to start"
+    const idle = 'VB-' + code();
+    events.push({session:idle, type:'page_open', t_ms:0, screen:'start', debug:false, user_agent:UA[0], viewport:'390x844@3', received_at:new Date(now - 20 * 60000).toISOString()});
     return {taps, events};
   }
 
-  return {TARGET, playerActions, STORY_S, ENDCARD_FROM, LEFT_ZONE, AREAS, NAMES, OUTCOME, OUT_COLOR, cat, name, esc, median, fmtS, fmtN, ord, people, pid, startedAt,
-    device, truthy, byOutcome, byStart, counts, state, start, select, wireSelect, renderCompare, renderAfter};
+  return {TARGET, VERSIONS, STORY_S, ENDCARD_FROM, LEFT_ZONE, CARD, AREAS, CARD_PARTS, OUTCOME, OUT_SHORT, OUT_COLOR, RESULT,
+    cat, name, esc, median, fmtS, ord, people, when, device, isDesktop, playerActions, sq, pid, vtag, state, start, rerender, openPerson, wirePeople, setHash};
 })();

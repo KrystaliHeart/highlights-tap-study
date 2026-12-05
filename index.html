@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Story</title>
-<!-- Final test version (was Link B). Link A is archived in archive/link-a.html. -->
-<script>window.STUDY_MODE = "B";</script>
+<!-- Final test (realistic Instagram). Link A is archived in archive/link-a.html.
+     STUDY_VERSION picks the sticker-card version (A, B or C); version-b.html / version-c.html set it before this page's script. -->
+<script>window.STUDY_MODE = "B"; window.STUDY_VERSION = window.STUDY_VERSION || "A";</script>
 <script src="config.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -338,7 +339,10 @@ body:not(.debug) #dots{display:none}
   const debug = /debug/i.test(location.hash);
   if (debug) { document.body.classList.add('debug'); if (innerWidth >= 900) document.body.classList.add('dbgopen'); }
   document.getElementById('dbgToggle').addEventListener('click', () => document.body.classList.toggle('dbgopen'));
-  const code = (MODE === 'B' ? 'HB-' : 'HA-') + Math.floor(1000 + Math.random()*9000) + String.fromCharCode(65 + Math.floor(Math.random()*26));
+  // Version of the sticker card (A/B/C). Session codes: VA-…, VB-…, VC-… (archived Link A: HA-…)
+  const VERSION = (/^[ABC]$/.test(window.STUDY_VERSION || '') ? window.STUDY_VERSION : 'A');
+  document.body.dataset.version = VERSION;
+  const code = (MODE === 'B' ? 'V' + VERSION + '-' : 'HA-') + Math.floor(1000 + Math.random()*9000) + String.fromCharCode(65 + Math.floor(Math.random()*26));
   const session = {
     code, startedAt: null, ua: navigator.userAgent,
     viewport: `${innerWidth}x${innerHeight}@${devicePixelRatio}`,
@@ -355,6 +359,9 @@ body:not(.debug) #dots{display:none}
     const e = {session: code, type, t_ms: t0(), screen: session.screen, ...extra};
     session.events.push(e); send([e]); render();
   }
+
+  // Logged as soon as the page opens, so participants are numbered P1, P2… in the order they opened the link
+  if (MODE === 'B') setTimeout(() => logEvent('page_open', {viewport: session.viewport, user_agent: session.ua, debug: debug}), 0);
 
   // ---------- Start ----------
   const start = document.getElementById('start');

@@ -16,8 +16,12 @@ In Meta's setup, only that attribution link opens iHeartRadio; the sticker is ju
   else = next story, press and hold = pause, the 20 s story moves on by itself when it ends.
   There is one story before (HelloTester's earlier "sunday reset ☕️" text story, 5 s) and one
   after (another account, "nina.lee", "rainy day plans" text story, 5 s, with a "Send message"
-  reply bar). Measures real-world first-try success. Session codes start with `HB-`.
-  The mode-A code paths are still in the file but inactive.
+  reply bar). Measures real-world first-try success. The mode-A code paths are still in the file but inactive.
+- **Versions A, B, C**: the versions differ only in the sticker card on the task page (the iHeart story).
+  `window.STUDY_VERSION` (default `"A"`, set in `index.html`) picks the version; it's on `<body data-version>`
+  so CSS can switch the card. Session codes are `VA-…`, `VB-…`, `VC-…`. Older `HB-…` sessions count
+  as version A. Planned: `version-b.html` / `version-c.html` = copies of `index.html` that set
+  `STUDY_VERSION` before the page script (not created yet; the user will design the B and C cards).
 - **Link A – archived** in `archive/link-a.html` (frozen copy, `<base href="../">` so it loads
   assets and `config.js` from the root; git tag `link-a-final`). Taps anywhere except the link do
   nothing. Session codes `HA-`; old `HL-` sessions are Link A data from before the split.
@@ -39,6 +43,8 @@ In Meta's setup, only that attribution link opens iHeartRadio; the sticker is ju
    video ended), tap the video to pause/play/replay (a center icon flashes), and a draggable
    progress bar (`#appProg`, maps to the real ~103 s video; shows a time tooltip while dragging).
    Seeking needs a server with HTTP range support (GitHub Pages has it; `python3 -m http.server` does not).
+- `page_open` is logged as soon as the page loads (before "Tap to start"), so the dashboard can number
+  participants P1, P2… in the order they opened the link.
 - **Task prompt** (`TASK_HTML` in `index.html`): shown **only on the start screen**, not on the story
   or the player.
 - Taps are logged **only on Instagram story screens** (`story`, `story-prev`, `story-next`), not on
@@ -75,7 +81,7 @@ prototype → Google Apps Script web app → Google Sheet "Highlights_Share_Tap 
 
 ### Event row (Events tab)
 `session, type, t_ms, screen, loop, debug, viewport, user_agent, received_at`
-- Types: `story_start` (carries debug, viewport, user_agent), `link_tapped`, `splash_shown`,
+- Types: `page_open` and `story_start` (both carry debug, viewport, user_agent), `link_tapped`, `splash_shown`,
   `app_opened`, `page_hidden`, `page_visible`, `autoplay_muted`, `app_autoplay_muted`,
   `nav_next`, `nav_prev`, `nav_auto` (screen = the story it left), `long_press_pause`.
 - iHeart player (screen `app`): `app_like`, `app_unlike`, `app_mute`, `app_unmute`,
@@ -85,23 +91,30 @@ prototype → Google Apps Script web app → Google Sheet "Highlights_Share_Tap 
 - Sessions opened with `#debug` in the URL have `debug=true` and are hidden in the dashboards
   unless "Include my test sessions" is ticked. `#debug` also shows a researcher panel on the test page.
 
-## Dashboards
-- **Study size: 9 participants.** One square / row / column per person, counts written as
-  "4 of 9" (no percentages). `Dash.TARGET = 9` in `dash.js` sets the number of planned slots.
-- `dash.js` + `dash.css` – shared: top bar with "Results" / "Link A (archived)" tabs (`PAGES`), settings,
-  Clear data, Download CSV (final test + archived A, one row per tap with participant columns incl.
-  `player_actions`), polling, session building (`s.player` counts of player events), outcome cards
-  (the main page shows only the final test; the archived A page also shows the A card), "After the link
-  opened iHeart" list (time in iHeart + player-action chips), sample data (9 + 9).
-  Outcomes, same colors everywhere: link on the first tap/try (red), found it later (pink), never found it (gray).
-- `results.html` – final test (was the Link B dashboard): headline + outcome card, findings;
-  1) per-session timelines (which story was on screen) and an end-card dot plot; 2) first-tap zone
-  map with a list of first-tap spots; 3) after the link (one-way, player actions); participants
-  table with journeys and player actions.
-- `archive/results-a.html` – archived Link A dashboard (`<base href="../">`): taps in order, spot
-  matrix and tap map, after the link, participants table.
-- Selecting a person anywhere (square, name, matrix cell, table row, timeline) highlights them on
-  the whole page. Links like `results.html#s=HB-1234A` open with that person selected.
+## Dashboard (`results.html`)
+- Goal: can people **finish the task** (= tap "Play on iHeartRadio" and land in the iHeart app)?
+  Hypothesis: the link isn't noticed; people tap the sticker card and get bounced to other stories.
+- Terms: **task page** = the iHeart story; **try** = one tap on the task page; **visit** = each time the
+  task page is on screen (`segments` of kind `main`).
+- Top bar: **Summary / Participants** view switch, **All versions / A / B / C** filter (applies to
+  everything), test-session toggle, Download CSV, Clear data, Settings. No Link A/B tabs any more.
+  URL hash keeps the state: `#v=B`, `#view=people&p=P3`; old `#s=<session code>` links still work.
+- **Participants are numbered P1, P2… across all versions** in the order they opened the link
+  (`page_open`, else `story_start`). Test (`#debug`) sessions are numbered T1, T2… and hidden unless ticked.
+  `Dash.TARGET = 6` planned participants per version (3 × 6 = 18).
+- Summary: headline + one row of P-squares per version; findings; "Versions side by side" (only with
+  All versions and data in 2+ versions); 1) finished on which try / which visit; 2) tap map (first tap of
+  a visit or every tap, filter by visit) with a spot list; 3) sticker card close-up (heat map or numbered
+  dots, drawn from version A's card layout, `CARD` / `CARD_ZONES`), taps by part, per person, "tried
+  again"; 4) time to finish / give up / first tap (beeswarm); 5) table of every participant; 6) after iHeart.
+- Participants view: sidebar list P1…; per person: narrative, tiles, journey strip, phone with numbered
+  taps (filter by visit, Replay), step-by-step list, their card taps, iHeart player use. ↑/↓ keys move.
+- `dash.js` = data (sessions, visits, tries, what each tap did, P numbering), chrome, CSV, sample data
+  (A/B/C sample sessions, some give up, one never starts). `results.html` = rendering. `dash.css` = styles.
+- `assets/story-bg.jpg` is a screenshot of the current story page (375×812 @2x) so taps line up with it.
+  Retake it if the story layout changes.
+- The archived Link A dashboard (`archive/results-a.html`) uses frozen copies `archive/dash.js` and
+  `archive/dash.css`; it's not linked from the main dashboard.
 - Both show clearly labeled sample data until Settings has the URL and key. Keep that behavior.
 - No build step and no external JS libraries; plain HTML/CSS/JS, Inter from Google Fonts.
   Visual language: cool gray paper `#f3f4f6`, white panels, iHeart red `#c6002b` reserved for the
@@ -123,7 +136,7 @@ prototype → Google Apps Script web app → Google Sheet "Highlights_Share_Tap 
 - Participant links are hosted on **GitHub Pages** from the personal public repo
   `KrystaliHeart/highlights-tap-study` (this folder is that repo's checkout, branch `main`).
   iHeart's GitHub org only allows private repos, so Pages can't serve public links from there.
-  Test link: `https://krystaliheart.github.io/highlights-tap-study/`, dashboard `…/results.html`;
+  Test link (version A): `https://krystaliheart.github.io/highlights-tap-study/`, dashboard `…/results.html`;
   archived Link A at `…/archive/link-a.html` and `…/archive/results-a.html`.
   Pages rebuilds about a minute after a push.
 - **While the project is running, push every change to the personal repo only** (commit in this
