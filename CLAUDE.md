@@ -110,10 +110,10 @@ prototype → Google Apps Script web app → Google Sheet "Highlights_Share_Tap 
 - **Participants are numbered P1, P2… across all versions** in the order they opened the link
   (`page_open`, else `story_start`). Test (`#debug`) sessions are numbered T1, T2… and hidden unless ticked.
   `Dash.TARGET = 6` planned participants per group (3 × 6 = 18).
-- Summary starts with a collapsible **About this study** panel (`about()` / `RQ` in results.html): study purpose,
+- **About study** button in the top bar opens a dialog (`about()` / `mountAbout()` / `RQ` in results.html): study purpose,
   the 6-per-design caution, and the three research questions, each linking to the sections that answer it
-  (RQ1 → 01, 02, 04; RQ2 → 03; RQ3 → 06, 03). Sections carry RQ labels. Open/closed is remembered
-  (`tapstudy.aboutOpen`). The research questions say "white box" = the sticker card (section 03 is titled
+  (RQ1 → 01, 02, 04; RQ2 → 03; RQ3 → 06, 03); a link closes the dialog and jumps to the section (instant
+  scroll; it returns to the summary first if a participant is open). Sections carry RQ labels. The research questions say "white box" = the sticker card (section 03 is titled
   "Sticker card (the white box) tapping behavior"). Note: in the final test only the link opens iHeart;
   other taps move stories (the "only the link can be tapped" wording was Link A).
 - Summary ("All" in the side list): headline "X of N people finished the task" with an outcome list

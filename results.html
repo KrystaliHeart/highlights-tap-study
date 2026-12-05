@@ -41,8 +41,9 @@
   ];
   const SEC_NAME = {1:'Who finished on which try', 2:'Where did they tap?', 3:'Sticker card (the white box)', 4:'How long did it take?', 6:'After they landed in iHeart'};
   function about(){
-    const open = D.store.get('tapstudy.aboutOpen') !== '0';
-    return `<details class="about" id="about" ${open ? 'open' : ''}><summary><span>About this study</span><small>Purpose and research questions</small></summary>
+    return `<dialog class="aboutdlg" id="aboutDlg" aria-labelledby="aboutTitle">
+      <div class="aboutdlghead"><div><h3 id="aboutTitle">About this study</h3><small>Purpose and research questions</small></div>
+        <button class="btn small" id="aboutClose" aria-label="Close">Close</button></div>
       <div class="aboutbody">
         <div class="purpose">
           <p>This unmoderated study tests how viewers interact with the iHeart clip share card on Instagram Stories. Participants see one of three card designs (A, B, or C) in a prototype. Only the “Play on iHeartRadio” link opens iHeart; tapping anywhere else moves to the next or previous story, as on Instagram.</p>
@@ -52,13 +53,22 @@
         <ol class="rqlist">${RQ.map((r, i) => `<li><span class="rqtag">RQ${i + 1}</span><div><p>${esc(r.q)}</p>
           <div class="rqsecs">${r.secs.map(n => `<button class="seclink" data-goto="sec${n}">${String(n).padStart(2, '0')} ${esc(SEC_NAME[n])}</button>`).join('')}</div>
           ${r.why ? '<small>Taps show what people did. What they expected comes from the recordings and the survey.</small>' : ''}</div></li>`).join('')}</ol>
-      </div></details>`;
+      </div></dialog>`;
   }
-  function wireAbout(el){
-    const d = el.querySelector('#about'); if (!d) return;
-    d.addEventListener('toggle', () => D.store.set('tapstudy.aboutOpen', d.open ? '1' : '0'));
-    el.querySelectorAll('[data-goto]').forEach(b => b.onclick = () => document.getElementById(b.dataset.goto)?.scrollIntoView({behavior:'smooth', block:'start'}));
+  // "About study" in the top bar opens the research context
+  function mountAbout(){
+    document.body.insertAdjacentHTML('beforeend', about());
+    const dlg = document.getElementById('aboutDlg');
+    document.getElementById('aboutBtn').onclick = () => dlg.showModal();
+    document.getElementById('aboutClose').onclick = () => dlg.close();
+    dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });   // click outside closes
+    dlg.querySelectorAll('[data-goto]').forEach(b => b.onclick = () => {
+      dlg.close();
+      if (st.person) D.openPerson(null);   // the sections live on the summary
+      setTimeout(() => document.getElementById(b.dataset.goto)?.scrollIntoView({behavior:'instant', block:'start'}), 30);
+    });
   }
+
   const versionsShown = all => { const v = st.version === 'all' ? VERSIONS.filter(x => all.some(s => s.version === x)) : [st.version]; return v.length ? v : ['A']; };
   const areaLegend = () => Object.entries(AREAS).filter(([k]) => k !== 'otherstory').map(([k, a]) => `<span><i style="background:${a.color}"></i>${esc(a.label)}</span>`).join('');
 
@@ -103,7 +113,6 @@
     const legend = ['first','later','never','none'].map(k => `<span><i style="background:${OUT_COLOR[k]}"></i>${k === 'none' ? esc(OUTCOME[k]) : `<b>${c(k)}</b> ${esc(lower1(OUTCOME[k]))}`}</span>`).join('');
 
     el.innerHTML = `
-      ${about()}
       <section class="hero">
         <div class="eyebrow">${esc(scope)} · Finished = landed in the iHeart app</div>
         <h2>${head}</h2>
@@ -128,7 +137,7 @@
       ${section(6, 'After they landed in iHeart', 'The iHeart player is one-way: there’s no way back to Instagram.',
         `<div class="panel">${after(St)}</div>`, [3])}`;
     renderMap(St); renderCard(St); renderTimes(St);
-    D.wirePeople(el); wireAbout(el);
+    D.wirePeople(el);
     el.querySelectorAll('tr[data-row]').forEach(tr => { tr.onclick = () => D.openPerson(tr.dataset.row);
       tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); D.openPerson(tr.dataset.row); } }; });
   }
@@ -507,6 +516,7 @@
   });
 
   D.start({render});
+  mountAbout();
 })();
 </script>
 </body>

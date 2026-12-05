@@ -32,6 +32,7 @@ svg text{font-family:var(--font)}
 .bar h1{font-size:15px;font-weight:600;margin:0;flex:1;min-width:220px;letter-spacing:-.005em}
 .bar h1{display:flex;align-items:center;gap:0;white-space:nowrap}
 .bar h1 span{margin-left:.3em}
+@media (max-width:1180px){.bar h1 span{display:none}.bar h1{min-width:0}}
 .bar h1 span{color:var(--muted);font-weight:400}
 .brand{display:block;height:15px;width:auto;flex:none}
 .brandsep{width:1px;height:18px;background:var(--rule);flex:none;margin:0 12px}
@@ -339,16 +340,15 @@ dialog .row{display:flex;justify-content:flex-end;gap:8px;margin-top:22px}
   .sq{width:26px;height:26px}
 }
 
-/* ---------- About this study (research context) ---------- */
-.about{background:var(--surface);border:1px solid var(--rule);border-radius:var(--r);margin:0 0 28px}
-.about summary{display:flex;align-items:baseline;gap:12px;padding:14px 20px;cursor:pointer;list-style:none;user-select:none}
-.about summary::-webkit-details-marker{display:none}
-.about summary::before{content:"";width:7px;height:7px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(-45deg);transition:transform .15s;align-self:center;flex:none}
-.about[open] summary::before{transform:rotate(45deg) translate(-2px,-1px)}
-.about summary span{font-weight:600;font-size:15px}
-.about summary small{color:var(--muted);font-size:13.5px}
-.about summary:focus-visible{outline:2px solid var(--focus);outline-offset:-2px;border-radius:var(--r)}
-.aboutbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px;padding:4px 20px 20px 39px}
+/* ---------- About study (top bar button + dialog) ---------- */
+.navlink{border:0;background:none;padding:6px 10px;border-radius:var(--r-sm);font-size:14px;font-weight:500;color:var(--ink2);cursor:pointer;white-space:nowrap;transition:background .12s,color .12s}
+.navlink:hover{background:var(--hover);color:var(--ink)}
+.navlink:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+dialog.aboutdlg{width:min(980px,94vw);padding:0;max-height:88vh}
+.aboutdlghead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:18px 24px 14px;border-bottom:1px solid var(--rule)}
+.aboutdlghead h3{margin:0;font-size:17px}
+.aboutdlghead small{color:var(--muted);font-size:13.5px}
+.aboutbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px;padding:20px 24px 24px}
 .purpose p{margin:0 0 10px;color:var(--ink2);max-width:70ch}
 .purpose .caution{margin:14px 0 0;padding:8px 12px;border-left:2px solid var(--ink);background:var(--hover);color:var(--ink);font-size:14px}
 .rqlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
@@ -364,4 +364,4 @@ dialog .row{display:flex;justify-content:flex-end;gap:8px;margin-top:22px}
 .rqhead h2 .rqtag{margin-left:10px;vertical-align:3px}
 .rqhead h2 .rqtag + .rqtag{margin-left:6px}
 .rq{scroll-margin-top:120px}
-@media (max-width:1000px){.aboutbody{grid-template-columns:1fr;gap:20px;padding-left:20px}}
+@media (max-width:1000px){.aboutbody{grid-template-columns:1fr;gap:20px}}
