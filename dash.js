@@ -1,9 +1,10 @@
-/* Shared code for results.html (Link A) and results-b.html (Link B).
+/* Shared code for results.html (final test, was Link B) and archive/results-a.html (archived Link A).
    Plain JS, no libraries. Each page calls Dash.start({mode, render}). */
 window.Dash = (() => {
   const TARGET = 9;                 // planned participants per link
   const POLL_MS = 10000, STORY_S = 20, ENDCARD_FROM = 17, LEFT_ZONE = 125;
-  const PAGES = {A:'results.html', B:'results-b.html'};
+  // Link B is the final test (results.html); Link A is archived (archive/results-a.html, which uses <base href="../">)
+  const PAGES = {A:'archive/results-a.html', B:'results.html'};
 
   // ---------- Labels ----------
   const AREAS = {
@@ -99,6 +100,10 @@ window.Dash = (() => {
       s.wentBack = s.events.some(e => e.type === 'back_to_instagram');
       const leave = opened && s.events.find(e => e.t_ms > opened.t_ms && (e.type === 'back_to_instagram' || e.type === 'page_hidden'));
       s.appTime = leave ? leave.t_ms - opened.t_ms : null; s.appLeave = leave ? leave.type : null;
+      // What they did in the iHeart player (final Link B: like, mute, pause/play, drag the progress bar, replay)
+      const ev = k => s.events.filter(e => e.type === k || e.type.startsWith(k + '_')).length;
+      s.player = {like:ev('app_like'), unlike:ev('app_unlike'), mute:ev('app_mute'), unmute:ev('app_unmute'), pause:ev('app_pause'), play:ev('app_play'), replay:ev('app_replay'), seek:ev('app_seek')};
+      s.playerUsed = Object.values(s.player).some(v => v > 0);
       s.started = s.started || (s.taps[0] && s.taps[0].received_at) || null;
       // Link B: first action and journey through the stories
       const ft = s.taps[0], firstNav = s.events.find(e => e.type.startsWith('nav_'));
@@ -137,34 +142,48 @@ window.Dash = (() => {
           : `<a class="sq ${s.debug ? 'test' : ''}" style="background:${OUT_COLOR[s.outcome]}" href="${PAGES[m]}#s=${encodeURIComponent(s.id)}" title="${esc(t)}" aria-label="${esc(t)}"></a>`;
       }).join('') + Array(Math.max(0, TARGET - n)).fill('<span class="sq empty" title="Not run yet"></span>').join('');
       return `<section class="ccard ${here ? 'here' : ''}">
-        <header><h3>Link ${m} <span>· ${m === 'A' ? 'taps do nothing' : 'realistic Instagram'}</span></h3>
+        <header><h3>${m === 'A' ? 'Link A <span>· archived · taps do nothing</span>' : (state.mode === 'B' ? 'Participants <span>· realistic Instagram</span>' : 'Link B <span>· final · realistic Instagram</span>')}</h3>
         <span class="prog">${prog}${here ? '' : ` · <a href="${PAGES[m]}">open</a>`}</span></header>
         <div class="squares">${sq}</div>
         <div class="counts">${['first','later','never'].map(k => `<span><i style="background:${OUT_COLOR[k]}"></i><b>${c[k]}</b> ${esc(OUTCOME[m][k].toLowerCase())}</span>`).join('')}</div>
       </section>`;
     };
-    el.innerHTML = card('A') + card('B');
+    // Link A is archived: on the main page its card only appears if it has sessions
+    const showA = state.mode === 'A'; // Link A is archived: the final results page shows only the final test
+    el.style.gridTemplateColumns = showA ? '' : '1fr';
+    el.innerHTML = (showA ? card('A') : '') + card('B');
     wireSelect(el);
   }
 
-  // People who opened iHeart: how long they stayed and how they left
+  // What someone did in the iHeart player, as short labels
+  const PLAYER_LABEL = {like:'liked', unlike:'un-liked', mute:'muted', unmute:'unmuted', pause:'paused', play:'played', replay:'replayed', seek:'dragged the progress bar'};
+  function playerActions(s){
+    return Object.entries(PLAYER_LABEL).filter(([k]) => s.player[k] && k !== 'play' && k !== 'unlike')
+      .map(([k, l]) => l + (s.player[k] > 1 ? ' ×' + s.player[k] : ''));
+  }
+
+  // People who opened iHeart: how long they stayed, what they did in the player, how they left
   function renderAfter(el, S){
     const O = S.filter(s => s.opened);
     if (!O.length) { el.innerHTML = '<div class="empty">Nobody has opened iHeart yet.</div>'; return; }
     const back = O.filter(s => s.wentBack), quick = back.filter(s => s.appTime != null && s.appTime < 10000);
     const maxMs = Math.max(30000, Math.ceil(Math.max(0, ...O.map(s => s.appTime || 0)) / 10000) * 10000);
     const rows = [...O].sort((a,b) => (b.wentBack - a.wentBack) || (a.appTime ?? 1e12) - (b.appTime ?? 1e12));
+    const used = O.filter(s => s.playerUsed), n = k => O.filter(s => s.player[k]).length;
     el.innerHTML = `<div class="plist">${rows.map(s => {
       const on = s.id === state.selected ? ' style="background:var(--sel)"' : '';
-      const end = s.wentBack ? `went back to Instagram after <b>${fmtS(s.appTime)}</b>` : s.appLeave === 'page_hidden' ? `left the page after ${fmtS(s.appTime)}` : 'still in iHeart when the session ended';
+      const end = s.wentBack ? `went back to Instagram after <b>${fmtS(s.appTime)}</b>` : s.appLeave === 'page_hidden' ? `<b>${fmtS(s.appTime)}</b> in iHeart, then closed it` : 'still in iHeart when the session ended';
       const w = s.appTime != null ? Math.max(1.5, 100 * s.appTime / maxMs) : 100;
       const color = s.wentBack ? 'var(--sPrev)' : 'var(--first)';
-      return `<div${on}>${pid(s)}</div><div${on}><div class="track"><i style="width:${w}%;background:${color};${s.appTime == null ? 'opacity:.35' : ''}"></i></div></div><div class="end"${on}><span>${end}</span></div>`;
+      const acts = playerActions(s);
+      return `<div${on}>${pid(s)}</div><div${on}><div class="track"><i style="width:${w}%;background:${color};${s.appTime == null ? 'opacity:.35' : ''}"></i></div></div>` +
+        `<div class="end"${on}><span>${end}</span></div><div class="acts"${on}>${acts.length ? acts.map(a => `<span class="act">${esc(a)}</span>`).join('') : '<span class="none">didn’t use the controls</span>'}</div>`;
     }).join('')}</div>
-    <div class="legend"><span><i class="sqr" style="background:var(--first)"></i>Stayed in iHeart</span><span><i class="sqr" style="background:var(--sPrev)"></i>Went back to Instagram</span><span>Bar length: time in the iHeart player (full width = ${Math.round(maxMs/1000)} s)</span></div>
-    <div class="read"><b>${O.length - back.length} of ${O.length}</b> who opened iHeart stayed there. ${back.length
-      ? `${back.length} went back to Instagram${quick.length ? `, ${quick.length} within 10 seconds (${quick.map(s => esc(s.id)).join(', ')}). Watch those recordings: was the player what they expected?` : '.'}`
-      : 'Nobody went back to Instagram.'}</div>`;
+    <div class="legend"><span><i class="sqr" style="background:var(--first)"></i>Time in the iHeart player</span>${back.length ? '<span><i class="sqr" style="background:var(--sPrev)"></i>Went back to Instagram</span>' : ''}<span>Full bar width = ${Math.round(maxMs/1000)} s</span></div>
+    <div class="read"><b>${used.length} of ${O.length}</b> who reached the iHeart player used its controls${used.length
+      ? `: ${[['like','liked it'],['pause','paused'],['seek','dragged the progress bar'],['mute','muted'],['replay','replayed']].filter(([k]) => n(k)).map(([k, l]) => `${n(k)} ${l}`).join(', ')}.` : '.'}
+      ${back.length ? ` ${back.length} went back to Instagram${quick.length ? `, ${quick.length} within 10 seconds (${quick.map(s => esc(s.id)).join(', ')})` : ''}.` : ''}
+      Watch the recordings for whether the player was what they expected.</div>`;
     wireSelect(el);
   }
 
@@ -183,7 +202,7 @@ window.Dash = (() => {
   function mountChrome(){
     document.getElementById('bar').innerHTML = `<div class="wrap">
       <h1>Highlights share <span>· Instagram tap study</span></h1>
-      <nav class="tabs" aria-label="Dashboards"><a href="${PAGES.A}" ${state.mode === 'A' ? 'aria-current="page"' : ''}>Link A</a><a href="${PAGES.B}" ${state.mode === 'B' ? 'aria-current="page"' : ''}>Link B</a></nav>
+      <nav class="tabs" aria-label="Dashboards"><a href="${PAGES.B}" ${state.mode === 'B' ? 'aria-current="page"' : ''}>Results</a><a href="${PAGES.A}" ${state.mode === 'A' ? 'aria-current="page"' : ''}>Link A (archived)</a></nav>
       <label class="toggle"><input type="checkbox" id="incTest"> Include my test sessions</label>
       <div class="status" id="status"><i></i><span>Connecting</span></div>
       <button class="btn" id="exportBtn">Download CSV</button>
@@ -242,7 +261,7 @@ window.Dash = (() => {
   function exportCsv(){
     const G = sessions(document.getElementById('incTest').checked);
     const cols = ['link','session','test','device','started','outcome','reached_iheart','taps_to_reach_iheart','time_to_link_s','first_tap_after_s',
-      'loops_watched','first_action','journey','time_away_s','opened_iheart','time_in_iheart_s','went_back_to_instagram','tap_path',
+      'loops_watched','first_action','journey','time_away_s','opened_iheart','time_in_iheart_s','went_back_to_instagram','player_actions','tap_path',
       'tap_number','on_screen','element','part','label','area','is_attribution_link','x','y','time_s','video_time_s','story_loop','long_press','press_ms','input'];
     const q = v => { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v; };
     const sec = ms => ms == null ? '' : (ms/1000).toFixed(1);
@@ -252,7 +271,7 @@ window.Dash = (() => {
       const path = pathOf(s).map(x => AREAS[x.c].label + (x.n > 1 ? ' x' + x.n : '')).concat(s.found ? ['Play on iHeartRadio'] : []).join(' > ');
       const base = [s.mode, s.id, s.debug, device(s.ua), s.started, OUTCOME[s.mode][s.outcome], s.found, s.tapsToReach ?? '', sec(s.timeToLink), sec(s.firstDelay),
         s.mode === 'A' ? s.loops : '', s.mode === 'B' ? s.firstAction : '', s.mode === 'B' ? s.journey.map(k => STORY[k]).join(' > ') : '', sec(s.awayTime),
-        s.opened, sec(s.appTime), s.wentBack, path];
+        s.opened, sec(s.appTime), s.wentBack, playerActions(s).join('; '), path];
       if (!s.taps.length) lines.push([...base, ...Array(cols.length - base.length).fill('')].map(q).join(','));
       s.taps.forEach((t, i) => lines.push([...base, i + 1, t.screen, t.element, t.part, name(t.element, t.part), AREAS[cat(t.element)].label,
         t.element === 'attribution-link', t.x, t.y, (t.t_ms/1000).toFixed(2), t.video_time, t.story_loop, truthy(t.long_press), t.press_ms, t.pointer].map(q).join(',')));
@@ -357,12 +376,17 @@ window.Dash = (() => {
         } else { tap('story-' + dir, dir + '-story', 'right', 300, 420, null); ev('nav_next', 'story-' + dir); }
       }
       if (found) { ev('link_tapped'); t += 1950; ev('app_opened');
-        const quick = rnd() < .3; t += quick ? 2500 + rnd()*7000 : 20000 + rnd()*50000; ev(quick ? 'back_to_instagram' : 'page_hidden'); }
+        const act = type => { t += 2000 + rnd()*9000; ev(type, 'app'); };
+        if (rnd() < .4) act('app_like');
+        if (rnd() < .45) { act('app_pause_video'); act('app_play_video'); }
+        if (rnd() < .35) act(rnd() < .7 ? 'app_seek_forward' : 'app_seek_back');
+        if (rnd() < .2) act('app_mute');
+        t += 8000 + rnd()*40000; ev('page_hidden'); }
       else { t += 4000; ev('page_hidden'); }
     });
     return {taps, events};
   }
 
-  return {TARGET, STORY_S, ENDCARD_FROM, LEFT_ZONE, AREAS, NAMES, OUTCOME, OUT_COLOR, cat, name, esc, median, fmtS, fmtN, ord, people, pid, startedAt,
+  return {TARGET, playerActions, STORY_S, ENDCARD_FROM, LEFT_ZONE, AREAS, NAMES, OUTCOME, OUT_COLOR, cat, name, esc, median, fmtS, fmtN, ord, people, pid, startedAt,
     device, truthy, byOutcome, byStart, counts, state, start, select, wireSelect, renderCompare, renderAfter};
 })();

@@ -4,54 +4,72 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Link A results · Highlights share</title>
+<title>Results · Highlights share</title>
 <script src="config.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="dash.css">
+<style>
+.lanes{overflow-x:auto}
+.lane-row{cursor:pointer}
+.lane-row:hover rect.bg{fill:var(--hover)}
+.lanelegend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:12px}
+.lanelegend span{display:inline-flex;gap:6px;align-items:center}
+.lanelegend i{width:14px;height:8px;border-radius:2px;display:inline-block}
+.lanelegend .tk{width:2px;height:12px;background:var(--ink);border-radius:1px}
+.lanelegend .dm{width:9px;height:9px;transform:rotate(45deg);background:var(--link);border-radius:1px}
+.firsts{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:0 14px;align-items:center;font-size:13px}
+.firsts > div{padding:9px 0;border-bottom:1px solid var(--rule);display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.firsts small{display:block;color:var(--muted);font-size:12px}
+.firsts .v{color:var(--muted);font-size:12.5px;white-space:nowrap;justify-content:flex-end}
+.firsts .v b{color:var(--ink)}
+.sq.sm{width:20px;height:20px;border-radius:5px}
+</style>
 </head>
 <body>
 <header class="bar" id="bar"></header>
 
 <main class="wrap">
   <section class="hero">
-    <div class="eyebrow">Link A · taps other than the link do nothing, so people keep trying</div>
+    <div class="eyebrow">Final test · realistic Instagram: a wrong tap leaves the story</div>
     <h2 id="headline">Waiting for the first participant</h2>
     <p class="lede" id="lede"></p>
     <div class="compare" id="compare"></div>
-    <p class="smalln">One square per participant (9 planned per link), colored by outcome. With 9 people, one person is about 11%, so read differences of 1–2 people between A and B as noise and check the recordings for the why.</p>
+    <p class="smalln">One square per participant, colored by outcome. With 9 people, one person is about 11%, so read small differences as noise and check the recordings for the why.</p>
   </section>
   <ul class="findings" id="findings"></ul>
 
   <section class="rq">
     <div class="rqhead"><span class="num">1</span><h2>Do they notice “Play on iHeartRadio”?</h2></div>
     <div class="panel">
-      <h3>Every participant’s taps, in order</h3>
-      <p class="sub">Each circle is one tap, numbered and colored by where it landed. The row ends at the tap on the link. ↻ means the 20-second story looped between taps. Click a name to replay their taps on the phone below.</p>
-      <div id="seqs"></div>
-      <div class="legend" id="areaLegend"></div>
+      <h3>Each session, second by second</h3>
+      <p class="sub">Which story each person was looking at over time. Ticks are taps; the red diamond is the tap on “Play on iHeartRadio”. Click a row to highlight that person everywhere.</p>
+      <div class="lanes" id="lanes"></div>
+      <div class="lanelegend">
+        <span><i style="background:var(--sMain)"></i>iHeart story</span>
+        <span><i style="background:var(--sPrev)"></i>Previous story</span>
+        <span><i style="background:var(--sNext)"></i>Next story</span>
+        <span><i style="background:var(--sApp)"></i>In the iHeart app</span>
+        <span><span class="tk"></span>Tap</span>
+        <span><span class="dm"></span>Tapped the link</span>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Did the end card help?</h3>
+      <p class="sub">When in the 20-second video people tapped, one dot per person. The shaded part is the 3-second end card with the arrow pointing at the link.</p>
+      <div id="endcard"></div>
     </div>
   </section>
 
   <section class="rq">
     <div class="rqhead"><span class="num">2</span><h2>Where else do they expect to tap?</h2></div>
     <div class="panel">
-      <h3>Spots people tried, person by person</h3>
-      <p class="sub">One column per participant, in the same order as above. A filled circle means they tapped that spot at least once; a ring marks the spot they tapped first.</p>
-      <div id="matrix"></div>
-    </div>
-    <div class="panel" id="mapPanel">
-      <h3>Tap map</h3>
-      <p class="sub">Every tap on the Instagram story. Pick a participant anywhere on the page to replay their taps in order.</p>
+      <h3>Where the first tap landed, and what it cost</h3>
+      <p class="sub">Instagram’s hidden tap zones on the iHeart story: the left third goes back a story, everything else goes forward. Dots are first taps, colored by how that person’s session ended.</p>
       <div class="grid g2w">
-        <div>
-          <div class="seg" role="group" aria-label="Which participants" id="mapSeg">
-            <button aria-pressed="true" data-f="all">Everyone</button><button aria-pressed="false" data-f="found">Found the link</button><button aria-pressed="false" data-f="never">Never found it</button>
-          </div>
-          <div class="phone" id="phone"><img src="assets/story-bg.jpg" alt=""><svg id="dots" viewBox="0 0 375 812" preserveAspectRatio="none" role="img" aria-label="Tap positions"></svg></div>
-        </div>
-        <div><p class="sub" id="mapNote" style="margin-top:0"></p><ol class="steps" id="steps"></ol></div>
+        <div class="phone"><img src="assets/story-bg.jpg" alt=""><svg id="zoneSvg" viewBox="0 0 375 812" preserveAspectRatio="none" role="img" aria-label="First taps by zone"></svg></div>
+        <div id="firsts"></div>
       </div>
     </div>
   </section>
@@ -60,7 +78,7 @@
     <div class="rqhead"><span class="num">3</span><h2>Does the link take them where they expect?</h2></div>
     <div class="panel">
       <h3>After the link opened iHeart</h3>
-      <p class="sub">Everyone who reached the iHeart player, and how long they stayed. A quick trip back to Instagram can mean the player wasn’t what they expected.</p>
+      <p class="sub">Everyone who reached the iHeart player (one-way: there is no way back to Instagram), how long they stayed and which player controls they used.</p>
       <div id="after"></div>
     </div>
   </section>
@@ -69,7 +87,7 @@
     <div class="rqhead"><h2>Participants</h2><p>Session codes match the code on each start screen in the UserTesting recording.</p></div>
     <div class="panel">
       <div class="tablewrap"><table>
-        <thead><tr><th>Participant</th><th>Started</th><th>Device</th><th>Outcome</th><th>Taps to the link</th><th>Time to the link</th><th>First tap after</th><th>Story loops</th><th>Time in iHeart</th><th>Went back</th></tr></thead>
+        <thead><tr><th>Participant</th><th>Started</th><th>Device</th><th>Outcome</th><th>Journey</th><th>Time to the link</th><th>First tap after</th><th>Time away</th><th>Time in iHeart</th><th>Player actions</th></tr></thead>
         <tbody id="rows"></tbody>
       </table></div>
     </div>
@@ -79,140 +97,131 @@
 <script src="dash.js"></script>
 <script>
 (() => {
-  const D = Dash, {esc, fmtS, fmtN, median, name, cat, AREAS, OUT_COLOR, OUTCOME, ord, pid} = D;
-  let mapFilter = 'all';
+  const D = Dash, {esc, fmtS, median, name, OUT_COLOR, OUTCOME, pid, STORY_S, ENDCARD_FROM, LEFT_ZONE} = D;
+  const STORY_LABEL = {main:'iHeart story', prev:'previous story', next:'next story', app:'iHeart app'};
 
   function render(S, G){
-    const n = S.length, c = D.counts(S), found = c.first + c.later;
-    document.getElementById('headline').innerHTML = !n ? 'Waiting for the first Link A participant'
-      : `<b>${c.first} of ${n}</b> tapped “Play on iHeartRadio” first. <b>${found} of ${n}</b> found it at all.`;
-    const F = S.filter(s => s.found);
-    document.getElementById('lede').textContent = !F.length ? '' :
-      `Those who found it needed a median of ${fmtN(median(F.map(s => s.tapsToReach)))} taps and ${fmtS(median(F.map(s => s.timeToLink)))}.` +
-      (c.never ? ` ${c.never} never tapped the link, even though nothing else did anything.` : '');
+    const n = S.length, c = D.counts(S);
+    document.getElementById('headline').innerHTML = !n ? 'Waiting for the first participant'
+      : `<b>${c.first} of ${n}</b> tapped “Play on iHeartRadio” before leaving the story.`;
+    document.getElementById('lede').textContent = !n ? '' : `${c.later} more left the story, came back and found it. ${c.never} never found it.` +
+      (c.later ? ` Those who came back were away for a median of ${fmtS(median(S.map(s => s.awayTime)))}.` : '');
     D.renderCompare(document.getElementById('compare'), G);
-    renderFindings(S); renderSeqs(S); renderMatrix(S); renderMap(S);
+    renderFindings(S); renderLanes(S); renderEndcard(S); renderFirsts(S);
     D.renderAfter(document.getElementById('after'), S);
     renderTable(S);
-  }
-
-  function spotsOf(S){
-    const m = {};
-    S.forEach(s => s.taps.forEach((t, i) => { if (t.element === 'attribution-link') return;
-      const k = name(t.element, t.part);
-      m[k] = m[k] || {k, el:t.element, part:t.part, who:new Set(), first:new Set(), taps:0};
-      m[k].taps++; m[k].who.add(s.id); if (i === 0) m[k].first.add(s.id); }));
-    return Object.values(m).sort((a,b) => b.who.size - a.who.size || b.taps - a.taps);
   }
 
   function renderFindings(S){
     const el = document.getElementById('findings'), n = S.length;
     if (!n) { el.innerHTML = ''; return; }
     const out = [];
-    const lower = t => t.charAt(0).toLowerCase() + t.slice(1);
-    const missed = S.filter(s => s.taps[0] && !s.firstTry);
-    const firsts = {}; missed.forEach(s => { const k = name(s.taps[0].element, s.taps[0].part); firsts[k] = (firsts[k] || 0) + 1; });
-    const top = Object.entries(firsts).sort((a,b) => b[1] - a[1])[0];
-    if (top) out.push(['First instinct', `Of the ${missed.length} who didn’t start with the link, <b>${top[1]}</b> tapped the <b>${esc(lower(top[0]))}</b> first.`]);
-    const spot = spotsOf(S)[0];
-    if (spot) out.push(['Expected to be tappable', `<b>${spot.who.size} of ${n}</b> tried the <b>${esc(lower(spot.k))}</b> at least once (${spot.taps} taps in all).`]);
-    const F = S.filter(s => s.found), slow = F.filter(s => s.loops >= 1 || s.timeToLink >= 20000);
-    if (F.length) out.push(['Time to find', slow.length ? `<b>${slow.length} of ${F.length}</b> who found the link needed the story to loop at least once first.` : `Everyone who found the link did so within the first 20-second play.`]);
-    const O = S.filter(s => s.opened), back = O.filter(s => s.wentBack);
-    if (O.length) out.push(['After the link', back.length ? `<b>${back.length} of ${O.length}</b> who opened iHeart went back to Instagram.` : `None of the ${O.length} who opened iHeart went back to Instagram.`]);
+    const W = S.filter(s => s.firstAction === 'next' || s.firstAction === 'prev');
+    const nx = W.filter(s => s.firstAction === 'next').length, pv = W.length - nx;
+    if (W.length) out.push(['Wrong first tap', `<b>${W.length} of ${n}</b> tapped somewhere else first. That skipped ${nx} to the next story${pv ? ` and sent ${pv} back to the previous one` : ''}.`]);
+    const back = W.filter(s => s.found).length;
+    if (W.length) out.push(['Coming back', `<b>${back} of ${W.length}</b> who left by mistake came back and found the link.`]);
+    const mis = {}; S.filter(s => s.firstWrong && s.firstWrong.screen === 'story').forEach(s => { const k = name(s.firstWrong.element, s.firstWrong.part); mis[k] = mis[k] || {n:0, lost:0}; mis[k].n++; if (!s.found) mis[k].lost++; });
+    const top = Object.entries(mis).sort((a,b) => b[1].n - a[1].n)[0];
+    if (top && top[1].n === 1) out.push(['Misfires', `No single spot stood out: ${D.people(Object.keys(mis).length)} tapped ${Object.keys(mis).length} different spots first.`]);
+    else if (top) out.push(['Most common misfire',`The <b>${esc(top[0].charAt(0).toLowerCase() + top[0].slice(1))}</b>, tapped first by ${D.people(top[1].n)}; ${top[1].lost} of them never found the link.`]);
+    const L = S.filter(s => s.found).map(s => s.taps[s.linkIdx]).filter(t => t.video_time != null);
+    if (L.length) { const e = L.filter(t => t.video_time >= ENDCARD_FROM).length;
+      out.push(['End card', `<b>${e} of ${L.length}</b> link taps came while the end card was on screen (the last 3 of 20 seconds).`]); }
     el.innerHTML = out.map(([k, t]) => `<li><small>${esc(k)}</small>${t}</li>`).join('');
   }
 
-  function renderSeqs(S){
-    const el = document.getElementById('seqs');
-    if (!S.length) { el.innerHTML = '<div class="empty">No participants yet.</div>'; document.getElementById('areaLegend').innerHTML = ''; return; }
-    const MAX = 16;
-    const row = s => {
-      const on = s.id === D.state.selected ? 'on' : '';
-      const shown = s.found ? s.taps.slice(0, s.linkIdx + 1) : s.taps.slice(0, MAX);
-      let prevLoop = 0;
-      const chips = shown.map((t, i) => {
-        const loop = t.story_loop > prevLoop ? `<span class="loopmark" title="The story looped">↻</span>` : ''; prevLoop = t.story_loop;
-        if (t.element === 'attribution-link') return loop + `<span class="linkchip" title="Tap ${i+1} at ${fmtS(t.t_ms)}">Play on iHeartRadio</span>`;
-        return loop + `<span class="dotn" style="background:${AREAS[cat(t.element)].color}" title="${i+1}. ${esc(name(t.element, t.part))} · ${fmtS(t.t_ms)}">${i+1}</span>`;
-      }).join('') + (!s.found && s.taps.length > MAX ? `<span class="loopmark">+${s.taps.length - MAX} more</span>` : '') || '<span class="loopmark">No taps</span>';
-      const res = s.found ? `<b>${ord(s.tapsToReach)} tap</b>&nbsp;· ${fmtS(s.timeToLink)}` : `<span class="no">never found · ${s.taps.length} taps</span>`;
-      return `<div class="${on}">${pid(s)}</div><div class="${on}"><div class="chips">${chips}</div></div><div class="res ${on}">${res}</div>`;
-    };
-    el.innerHTML = `<div class="seqs"><div class="h">Participant</div><div class="h">Taps in order</div><div class="h res">Reached the link</div>${S.map(row).join('')}</div>`;
-    D.wireSelect(el, 'mapPanel');
-    const used = new Set(S.flatMap(s => s.taps.map(t => cat(t.element))));
-    document.getElementById('areaLegend').innerHTML = Object.entries(AREAS).filter(([k]) => used.has(k) && k !== 'link')
-      .map(([, a]) => `<span><i style="background:${a.color}"></i>${esc(a.label)}</span>`).join('') + '<span><span class="linkchip" style="height:16px;font-size:11px">Play on iHeartRadio</span></span>';
+  function renderLanes(S){
+    const el = document.getElementById('lanes');
+    if (!S.length) { el.innerHTML = '<div class="empty">No participants yet.</div>'; return; }
+    const maxMs = Math.min(120000, Math.max(30000, ...S.flatMap(s => s.segments.map(g => g.t1))));
+    const L = 110, W = 1080, rowH = 28, top = 22, x = ms => L + (W - L - 10) * Math.min(ms, maxMs) / maxMs;
+    const COLOR = {main:'var(--sMain)', prev:'var(--sPrev)', next:'var(--sNext)', app:'var(--sApp)'};
+    let svg = '';
+    for (let t = 0; t <= maxMs/1000; t += maxMs > 60000 ? 20 : 10) svg += `<line x1="${x(t*1000)}" y1="${top-6}" x2="${x(t*1000)}" y2="${top + S.length*rowH}" stroke="#eceef1"/><text x="${x(t*1000)}" y="${top-10}" font-size="11" fill="var(--faint)" text-anchor="middle">${t}s</text>`;
+    S.forEach((s, i) => {
+      const y = top + i * rowH, on = s.id === D.state.selected;
+      svg += `<g class="lane-row" data-id="${esc(s.id)}" tabindex="0" role="button" aria-label="${esc(s.id + ', ' + OUTCOME.B[s.outcome])}"><rect class="bg" x="0" y="${y}" width="${W}" height="${rowH}" fill="${on ? 'var(--sel)' : 'transparent'}"/>` +
+        `<rect x="6" y="${y + 9}" width="10" height="10" rx="2" fill="${OUT_COLOR[s.outcome]}"/><text x="22" y="${y + 18}" font-size="12" font-weight="${on ? 700 : 500}" fill="var(--ink)">${esc(s.id)}</text>`;
+      s.segments.forEach(g => { svg += `<rect x="${x(g.t0)}" y="${y + 8}" width="${Math.max(1, x(g.t1) - x(g.t0))}" height="12" rx="2" fill="${COLOR[g.kind]}"><title>${STORY_LABEL[g.kind]}: ${fmtS(g.t0)}–${fmtS(g.t1)}</title></rect>`; });
+      s.taps.forEach(t => { if (t.element === 'attribution-link') svg += `<rect x="${x(t.t_ms) - 5}" y="${y + 9}" width="10" height="10" transform="rotate(45 ${x(t.t_ms)} ${y + 14})" fill="var(--link)" stroke="#fff" stroke-width="1.5"><title>Tapped the link at ${fmtS(t.t_ms)}</title></rect>`;
+        else svg += `<rect x="${x(t.t_ms) - 1}" y="${y + 5}" width="2" height="18" rx="1" fill="#fff" stroke="var(--ink)" stroke-width=".8"><title>${esc(name(t.element, t.part))} at ${fmtS(t.t_ms)}</title></rect>`; });
+      svg += `</g>`;
+    });
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${top + S.length*rowH + 4}" width="100%" style="min-width:760px" role="img" aria-label="Timeline of each session">${svg}</svg>`;
+    el.querySelectorAll('.lane-row').forEach(g => { g.onclick = () => D.select(g.dataset.id);
+      g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); D.select(g.dataset.id); } }; });
   }
 
-  function renderMatrix(S){
-    const el = document.getElementById('matrix'), n = S.length;
+  function renderEndcard(S){
+    const el = document.getElementById('endcard');
+    const linkPts = S.filter(s => s.found && s.taps[s.linkIdx].video_time != null).map(s => ({s, v:s.taps[s.linkIdx].video_time}));
+    const wrongPts = S.filter(s => s.firstWrong && s.firstWrong.screen === 'story' && s.firstWrong.video_time != null).map(s => ({s, v:s.firstWrong.video_time}));
+    if (!linkPts.length && !wrongPts.length) { el.innerHTML = '<div class="empty">No taps on the iHeart story yet.</div>'; return; }
+    const W = 1000, L = 170, H = 150, x = v => L + (W - L - 10) * Math.min(STORY_S, Math.max(0, v)) / STORY_S;
+    let svg = `<rect x="${x(ENDCARD_FROM)}" y="4" width="${x(STORY_S) - x(ENDCARD_FROM)}" height="${H - 30}" fill="#fbe5ea" rx="4"/>` +
+      `<text x="${x(ENDCARD_FROM) + 6}" y="18" font-size="11" fill="#8d0020" font-weight="600">end card</text>`;
+    for (let t = 0; t <= STORY_S; t += 5) svg += `<line x1="${x(t)}" y1="4" x2="${x(t)}" y2="${H - 26}" stroke="#eceef1"/><text x="${x(t)}" y="${H - 10}" font-size="11" fill="var(--faint)" text-anchor="middle">${t}s</text>`;
+    [['Tapped the link', linkPts, 46], ['First tap elsewhere', wrongPts, 96]].forEach(([lab, pts, y]) => {
+      svg += `<text x="0" y="${y + 4}" font-size="12.5" fill="var(--ink)">${lab}</text><text x="0" y="${y + 19}" font-size="11.5" fill="var(--muted)">${D.people(pts.length)}</text>`;
+      const seen = {};
+      pts.forEach(({s, v}) => { const b = Math.round(x(v) / 12); seen[b] = (seen[b] || 0) + 1; const dy = (seen[b] % 2 ? -1 : 1) * Math.floor(seen[b] / 2) * 13;
+        const on = s.id === D.state.selected;
+        svg += `<circle cx="${x(v)}" cy="${y + dy}" r="${on ? 9 : 7}" fill="${OUT_COLOR[s.outcome]}" stroke="${on ? 'var(--ink)' : '#fff'}" stroke-width="2" style="cursor:pointer" data-id="${esc(s.id)}"><title>${esc(s.id)}: ${v.toFixed(1)} s into the video</title></circle>`; });
+    });
+    const inEnd = linkPts.filter(p => p.v >= ENDCARD_FROM).length;
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:560px" role="img" aria-label="Taps by video second">${svg}</svg>` +
+      `<div class="read">${linkPts.length ? `<b>${inEnd} of ${linkPts.length}</b> link taps came during the end card, which is only the last 3 of 20 seconds.` : 'No link taps yet.'}${wrongPts.length ? ` Wrong first taps came a median of ${median(wrongPts.map(p => p.v)).toFixed(1)} s into the video.` : ''}</div>`;
+    el.querySelectorAll('circle[data-id]').forEach(c => c.onclick = () => D.select(c.dataset.id));
+  }
+
+  function renderFirsts(S){
+    const svg = document.getElementById('zoneSvg'), el = document.getElementById('firsts'), n = S.length;
+    const firsts = S.filter(s => s.taps[0] && s.taps[0].screen === 'story').map(s => ({s, t:s.taps[0]}));
+    let g = `<rect x="0" y="48" width="${LEFT_ZONE}" height="665" fill="var(--sPrev)" fill-opacity=".22"/>` +
+      `<rect x="${LEFT_ZONE}" y="48" width="${375 - LEFT_ZONE}" height="665" fill="var(--sNext)" fill-opacity=".18"/>` +
+      `<line x1="${LEFT_ZONE}" y1="48" x2="${LEFT_ZONE}" y2="713" stroke="#fff" stroke-dasharray="5 5" stroke-opacity=".7"/>` +
+      `<rect x="52" y="80" width="162" height="24" rx="5" fill="none" stroke="#fff" stroke-width="2"/>` +
+      `<text x="62" y="300" font-size="15" font-weight="700" fill="#fff" opacity=".85">‹ back</text><text x="300" y="300" font-size="15" font-weight="700" fill="#fff" opacity=".85" text-anchor="middle">next ›</text>`;
+    g += firsts.map(({s, t}) => `<circle cx="${t.x}" cy="${t.y}" r="${s.id === D.state.selected ? 14 : 10}" fill="${OUT_COLOR[s.outcome]}" stroke="${s.id === D.state.selected ? 'var(--ink)' : '#fff'}" stroke-width="${s.id === D.state.selected ? 3 : 1.6}"><title>${esc(s.id)}: ${esc(name(t.element, t.part))}</title></circle>`).join('');
+    svg.innerHTML = g;
     if (!n) { el.innerHTML = '<div class="empty">No participants yet.</div>'; return; }
-    const spots = spotsOf(S).slice(0, 12);
-    const linkRow = {k:'Play on iHeartRadio (the link)', el:'attribution-link', who:new Set(S.filter(s => s.found).map(s => s.id)), first:new Set(S.filter(s => s.firstTry).map(s => s.id)),
-      taps:S.filter(s => s.found).length};
-    const cell = (r, s) => {
-      const hit = r.who.has(s.id), first = r.first.has(s.id), on = s.id === D.state.selected ? 'on' : '';
-      const t = `${s.id}: ${hit ? (first ? 'tapped it first' : 'tapped it') : 'didn’t tap it'}`;
-      return `<button class="mcell ${on}" data-id="${esc(s.id)}" title="${esc(t)}" aria-label="${esc(r.k + ', ' + t)}"><i class="${hit ? 'hit' : ''} ${first ? 'firsttap' : ''}" style="${hit ? 'background:' + AREAS[cat(r.el)].color : ''}"></i></button>`;
-    };
-    const line = r => `<div class="lab" title="${esc(r.k)}">${esc(r.k)}</div>${S.map(s => cell(r, s)).join('')}<div class="v"><b>${r.who.size} of ${n}</b>${r.el === 'attribution-link' ? '' : ' · ' + r.taps + ' taps'}</div>`;
-    el.innerHTML = `<div class="matrix" style="grid-template-columns:minmax(160px,1.2fr) repeat(${n}, minmax(26px,40px)) auto">
-      <div></div>${S.map(s => `<div class="colh" title="${esc(s.id + ' · ' + OUTCOME.A[s.outcome])}"><i style="background:${OUT_COLOR[s.outcome]}"></i></div>`).join('')}<div></div>
-      ${line(linkRow)}<div class="row-rule"></div>
-      ${spots.length ? spots.map(line).join('') : `<div class="empty" style="grid-column:1/-1">Nobody tapped anything other than the link.</div>`}
-    </div>
-    <div class="legend"><span><i style="background:var(--sticker)"></i>Tapped it</span><span><i style="box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--ink);background:var(--sticker)"></i>Their first tap</span><span><i style="box-shadow:inset 0 0 0 1.5px #dfe1e5"></i>Didn’t tap it</span><span>Square on top: that person’s outcome</span></div>`;
+    const groups = {};
+    S.forEach(s => {
+      let k, what, order;
+      if (s.firstAction === 'link') { k = 'Play on iHeartRadio'; what = 'opened iHeart'; order = 0; }
+      else if (s.firstAction === 'next' || s.firstAction === 'prev') { k = name(s.taps[0].element, s.taps[0].part); what = s.firstAction === 'prev' ? 'went back a story' : 'skipped to the next story'; order = 1; }
+      else if (s.firstAction === 'auto') { k = 'No tap, the story ran out'; what = 'moved on to the next story'; order = 2; }
+      else { k = 'Didn’t tap anything'; what = ''; order = 3; }
+      const key = k + '|' + what;
+      groups[key] = groups[key] || {k, what, order, S:[]}; groups[key].S.push(s);
+    });
+    const rows = Object.values(groups).sort((a,b) => a.order - b.order || b.S.length - a.S.length);
+    el.innerHTML = `<div class="firsts">${rows.map(r => `
+      <div><span>${esc(r.k)}${r.what ? `<small>→ ${esc(r.what)}</small>` : ''}</span></div>
+      <div>${r.S.map(s => `<button class="sq sm ${s.id === D.state.selected ? 'on' : ''}" style="background:${OUT_COLOR[s.outcome]}" data-id="${esc(s.id)}" title="${esc(s.id + ' · ' + OUTCOME.B[s.outcome])}" aria-label="${esc(s.id + ', ' + OUTCOME.B[s.outcome])}"></button>`).join('')}</div>
+      <div class="v"><b>${r.S.length} of ${n}</b></div>`).join('')}</div>
+      <div class="legend">${['first','later','never'].map(k => `<span><i class="sqr" style="background:${OUT_COLOR[k]}"></i>${esc(OUTCOME.B[k])}</span>`).join('')}</div>`;
     D.wireSelect(el);
   }
 
-  function renderMap(S){
-    const svg = document.getElementById('dots'), steps = document.getElementById('steps'), note = document.getElementById('mapNote');
-    const colorOf = t => AREAS[cat(t.element)].color;
-    const sel = S.find(s => s.id === D.state.selected);
-    if (sel) {
-      const ts = sel.taps;
-      svg.innerHTML = (ts.length > 1 ? `<polyline points="${ts.map(t => t.x + ',' + t.y).join(' ')}" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="4 4" opacity=".85"/>` : '') +
-        ts.map((t,i) => `<g><circle cx="${t.x}" cy="${t.y}" r="12" fill="${colorOf(t)}" stroke="#fff" stroke-width="2"/><text x="${t.x}" y="${t.y + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${i+1}</text></g>`).join('');
-      note.innerHTML = `Replaying <b>${esc(sel.id)}</b> · ${esc(OUTCOME.A[sel.outcome].toLowerCase())}. <button class="btn small" id="clearSel">Show everyone</button>`;
-      const EV = {story_loop:'Story looped', task_opened:'Opened the task', app_opened:'iHeart player opened', back_to_instagram:'Went back to Instagram', page_hidden:'Left the page'};
-      const items = ts.map((t,i) => ({t:t.t_ms, html:`<li><span class="dotn" style="background:${colorOf(t)}">${i+1}</span><span>${esc(name(t.element, t.part))}${D.truthy(t.long_press) ? '<span class="tag">long press</span>' : ''}</span><em>${fmtS(t.t_ms)}</em></li>`}));
-      sel.events.filter(e => EV[e.type]).forEach(e => items.push({t:e.t_ms + .1, html:`<li class="ev"><span class="dotn">·</span><span>${EV[e.type]}</span><em>${fmtS(e.t_ms)}</em></li>`}));
-      items.sort((a,b) => a.t - b.t);
-      steps.innerHTML = items.map(x => x.html).join('') || '<li><span></span><span>No taps.</span></li>';
-      document.getElementById('clearSel').onclick = () => D.select(sel.id);
-    } else {
-      const pool = S.filter(s => mapFilter === 'all' || (mapFilter === 'found' ? s.found : !s.found));
-      const ts = pool.flatMap(s => s.taps);
-      svg.innerHTML = ts.map(t => `<circle cx="${t.x}" cy="${t.y}" r="9" fill="${colorOf(t)}" fill-opacity=".6" stroke="#fff" stroke-opacity=".9" stroke-width="1.2"/>`).join('');
-      note.textContent = ts.length ? `${ts.length} taps from ${D.people(pool.length)}. Taps per area:` : 'No taps for this group yet.';
-      const by = {}; ts.forEach(t => { const c = cat(t.element); by[c] = by[c] || {taps:0, who:new Set()}; by[c].taps++; by[c].who.add(t.session); });
-      steps.innerHTML = Object.entries(by).sort((a,b) => b[1].who.size - a[1].who.size || b[1].taps - a[1].taps).map(([c, v]) =>
-        `<li><span class="dotn" style="background:${AREAS[c].color}"></span><span>${esc(AREAS[c].label)}</span><em>${D.people(v.who.size)} · ${v.taps} taps</em></li>`).join('');
-    }
-  }
-  document.querySelectorAll('#mapSeg button').forEach(b => b.onclick = () => {
-    mapFilter = b.dataset.f; D.state.selected = null;
-    document.querySelectorAll('#mapSeg button').forEach(x => x.setAttribute('aria-pressed', x === b));
-    D.select(null);
-  });
-
   function renderTable(S){
     const rows = [...S].sort(D.byStart);
-    document.getElementById('rows').innerHTML = rows.map(s => `<tr tabindex="0" data-id="${esc(s.id)}" data-scroll="mapPanel" class="${s.id === D.state.selected ? 'on' : ''}">
+    const jr = s => s.journey.length > 1 ? s.journey.map(k => STORY_LABEL[k]).join(' → ') : 'stayed on the iHeart story';
+    document.getElementById('rows').innerHTML = rows.map(s => `<tr tabindex="0" data-id="${esc(s.id)}" class="${s.id === D.state.selected ? 'on' : ''}">
       <td>${pid(s)}</td><td>${D.startedAt(s)}</td>
       <td>${D.device(s.ua)}${/Mac|Windows/.test(D.device(s.ua)) ? '<span class="tag warn">desktop</span>' : ''}</td>
-      <td>${esc(OUTCOME.A[s.outcome])}</td>
-      <td>${s.found ? s.tapsToReach : '–'}</td><td>${fmtS(s.timeToLink)}</td><td>${fmtS(s.firstDelay)}</td><td>${s.loops}</td>
-      <td>${fmtS(s.appTime)}</td><td>${s.wentBack ? 'Yes' : '–'}</td></tr>`).join('')
+      <td>${esc(OUTCOME.B[s.outcome])}</td>
+      <td style="color:var(--muted)">${esc(jr(s))}${s.found ? ' → <b style="color:var(--link)">link</b>' : ''}</td>
+      <td>${fmtS(s.timeToLink)}</td><td>${fmtS(s.firstDelay)}</td><td>${fmtS(s.awayTime)}</td>
+      <td>${fmtS(s.appTime)}</td><td>${esc(D.playerActions(s).join(', ')) || '–'}</td></tr>`).join('')
       || '<tr><td colspan="10" class="empty">No participants yet.</td></tr>';
     const tb = document.getElementById('rows');
-    D.wireSelect(tb, 'mapPanel');
-    tb.querySelectorAll('tr[data-id]').forEach(tr => tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); D.select(tr.dataset.id, 'mapPanel'); } });
+    D.wireSelect(tb);
+    tb.querySelectorAll('tr[data-id]').forEach(tr => tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); D.select(tr.dataset.id); } });
   }
 
-  D.start({mode:'A', render});
+  D.start({mode:'B', render});
 })();
 </script>
 </body>

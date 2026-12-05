@@ -1,10 +1,10 @@
 Highlights share – tap study prototype + live results
 
 FILES
-- index.html ............ Link A: taps other than the link do nothing
-- b.html ................ Link B: realistic Instagram (left = previous story, right = next story)
-- results.html .......... live results dashboard for Link A (for you)
-- results-b.html ........ live results dashboard for Link B
+- index.html ............ the final test (formerly Link B): realistic Instagram (left = previous story, right = next story)
+- results.html .......... live results dashboard for the final test (for you)
+- b.html, results-b.html  redirects so old Link B links keep working
+- archive/ .............. Link A, archived: link-a.html (taps other than the link do nothing) and results-a.html
 - dash.js, dash.css ...... code and styles shared by both dashboards
 - config.js ............. where the Google Sheet URL goes
 - google-apps-script.gs . the code that saves taps to your Google Sheet
@@ -21,14 +21,14 @@ ONE-TIME SETUP (about 10 minutes)
 6. Push the folder to the GitHub repo KrystaliHeart/highlights-tap-study. GitHub Pages publishes it about a minute later.
 
 USING IT
-- Link A for participants:      https://krystaliheart.github.io/highlights-tap-study/
-- Link B for participants:      https://krystaliheart.github.io/highlights-tap-study/b.html
-- Your dashboards:              https://krystaliheart.github.io/highlights-tap-study/results.html (Link A)
-                                https://krystaliheart.github.io/highlights-tap-study/results-b.html (Link B)
-- 9 different participants per link. The dashboards show one square per person and counts like "4 of 9".
+- Test link for participants:  https://krystaliheart.github.io/highlights-tap-study/
+- Your dashboard:               https://krystaliheart.github.io/highlights-tap-study/results.html
+- Archived Link A:              https://krystaliheart.github.io/highlights-tap-study/archive/link-a.html
+                                https://krystaliheart.github.io/highlights-tap-study/archive/results-a.html
+- 9 different participants. The dashboards show one square per person and counts like "4 of 9".
   First time: click Settings, paste the same /exec URL and your dashboard key. It refreshes every 10 seconds.
 - Without a key the dashboard shows only sample data; the key keeps the real data private.
-- Each participant's start screen shows a session code: HA-… for Link A, HB-… for Link B. It appears in their UserTesting
+- Each participant's start screen shows a session code: HB-… for the final test (HA-… / HL-… are archived Link A sessions). It appears in their UserTesting
   recording and matches the Session column in the dashboard.
 - Your own test runs: open the test link with #debug at the end. Those sessions are tagged "test" and hidden
   from the dashboard unless you tick "Include my test sessions".
@@ -40,8 +40,11 @@ WHAT IS LOGGED (per tap)
 Only taps on the Instagram story are logged.
 session, seq, screen (story), element, part, x, y (in the 375x812 Figma frame),
 t_ms (since "Tap to start"), video_time, story_loop, pointer (touch/mouse), press_ms, long_press
-Events: story_start, story_loop, link_tapped, splash_shown, app_opened, back_to_instagram, page_hidden/visible.
+Events: story_start, link_tapped, splash_shown, app_opened, page_hidden/visible, nav_next/prev/auto, long_press_pause,
+and in the iHeart player: app_like/unlike, app_mute/unmute, app_pause_*/app_play_*/app_replay_* (_button or _video),
+app_seek_forward/back (dragged the progress bar). The iHeart player is one-way: there is no way back to Instagram.
+(Archived Link A also logged story_loop and back_to_instagram.)
 
 DASHBOARD BUTTONS
-- Download CSV: one file for both links, one row per story tap, with each participant's summary (outcome, time, taps before) repeated on every row.
+- Download CSV: one file for the final test and archived Link A, one row per story tap, with each participant's summary (outcome, time, taps before) repeated on every row.
 - Clear data: starts the dashboard from zero; old data is kept in "archive" tabs in the Google Sheet.
