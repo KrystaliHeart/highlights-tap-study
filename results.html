@@ -316,11 +316,11 @@
     const used = O.filter(s => s.playerUsed), cnt = k => O.filter(s => s.player[k]).length;
     return `<div class="plist">${[...O].sort((a, b) => (a.appTime ?? 1e12) - (b.appTime ?? 1e12)).map(s => {
       const acts = D.playerActions(s), w = s.appTime != null ? Math.max(1.5, 100 * s.appTime / maxMs) : 100;
-      return `<div>${D.pid(s)}</div><div><div class="track"><i style="width:${w}%;background:var(--first);${s.appTime == null ? 'opacity:.35' : ''}"></i></div></div>` +
+      return `<div>${D.pid(s)}</div><div><div class="track"><i style="width:${w}%;background:var(--sMain);${s.appTime == null ? 'opacity:.35' : ''}"></i></div></div>` +
         `<div class="end"><span>${s.appTime != null ? `<b>${fmtS(s.appTime)}</b> in iHeart, then closed it` : 'still in iHeart when the session ended'}</span></div>` +
         `<div class="acts">${acts.length ? acts.map(a => `<span class="act">${esc(a)}</span>`).join('') : '<span class="none">didn’t use the controls</span>'}</div>`;
     }).join('')}</div>
-    <div class="legend"><span><i class="sqr" style="background:var(--first)"></i>Time in the iHeart player</span><span>Full bar width = ${Math.round(maxMs / 1000)} s</span></div>
+    <div class="legend"><span><i class="sqr" style="background:var(--sMain)"></i>Time in the iHeart player</span><span>Full bar width = ${Math.round(maxMs / 1000)} s</span></div>
     <div class="read">${of(used.length, O.length)} who reached the iHeart player used its controls${used.length
       ? `: ${[['like','liked it'],['pause','paused'],['seek','dragged the progress bar'],['mute','muted'],['replay','replayed']].filter(([k]) => cnt(k)).map(([k, l]) => `${cnt(k)} ${l}`).join(', ')}.` : '.'}
       Watch the recordings for whether the player was what they expected.</div>`;

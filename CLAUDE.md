@@ -124,8 +124,11 @@ prototype → Google Apps Script web app → Google Sheet "Highlights_Share_Tap 
   `archive/dash.css`; it's not linked from the main dashboard.
 - Both show clearly labeled sample data until Settings has the URL and key. Keep that behavior.
 - No build step and no external JS libraries; plain HTML/CSS/JS, Inter from Google Fonts.
-  Visual language: cool gray paper `#f3f4f6`, white panels, iHeart red `#c6002b` reserved for the
-  link / success, colors defined as CSS variables at the top of `dash.css`.
+  Visual language: cool gray paper `#f3f4f6`, white panels, colors defined as CSS variables at the top
+  of `dash.css`. **Outcome colors (user's choice): green `--first` = finished on the 1st try, orange
+  `--later` = finished after more tries, gray `--never` = didn't finish**; solid, never faded (faded
+  colors read as invalid data). **Groups A/B/C are not color-coded** (one neutral tag), to keep the
+  number of color codes down. iHeart red stays only for the "Play on iHeartRadio" link in tap maps.
 
 ## Assets (`assets/`)
 - `story.mp4` (20 s, 1080×1920): 17 s trimmed from a screen recording of the iHeart app with the app
