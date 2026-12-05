@@ -59,8 +59,14 @@
     const St = S.filter(s => s.started), n = St.length;
     const c = k => St.filter(s => s.outcome === k).length;
     const scope = st.version === 'all' ? 'All groups' : 'Group ' + st.version;
-    const head = !n ? 'Waiting for the first participant' : `<b>${c('first') + c('later')} of ${n}</b> finished the task.`;
-    const lede = !n ? '' : `Finished = tapped “Play on iHeartRadio” and landed in the iHeart app. ${c('first')} did it on their first try, ${c('later')} needed more tries and ${c('never')} never got there.`;
+    const F = St.filter(s => s.done), avg = F.length ? F.reduce((a, s) => a + (s.doneTry || 1), 0) / F.length : null;
+    const head = !n ? 'Waiting for the first participant' : `<b>${F.length} of ${n}</b> ${n === 1 ? 'person' : 'people'} finished the task.`;
+    const outList = !n ? '' : `<ul class="outlist">
+        <li class="hl"><i style="background:var(--first)"></i><span><b>${c('first')}</b> finished on the 1st try</span><small>tapped “Play on iHeartRadio” right away: the result we hope for</small></li>
+        <li><i style="background:var(--later)"></i><span><b>${c('later')}</b> finished after more than one try</span></li>
+        <li><i style="background:var(--never)"></i><span><b>${c('never')}</b> didn’t finish the task</span></li>
+        <li class="avg"><span>Average tries to finish: <b>${avg == null ? '–' : (Math.round(avg * 10) / 10)}</b></span><small>among the ${F.length} who finished</small></li></ul>
+      <p class="note">Finished = tapped “Play on iHeartRadio” and landed in the iHeart app. A try = one tap on the task page (the HelloTester story with the sticker card).</p>`;
     const rows = versionsShown(all).map(v => {
       const V = S.filter(s => s.version === v), started = V.filter(s => s.started).length;
       return `<div class="vrow"><div class="vlab"><span class="vtag v${v}">${v}</span>Group ${v}</div>
@@ -72,20 +78,19 @@
     el.innerHTML = `
       <section class="hero">
         <div class="eyebrow">${esc(scope)} · finished = landed in the iHeart app</div>
-        <h2>${head}</h2>
-        <p class="lede">${lede}</p>
+        <div class="herogrid"><div><h2>${head}</h2>${outList}</div>${n ? `<div class="panel histo"><h3>Tries until they found the link</h3><p class="sub">Number of people. Dashed line = average for those who finished.</p>${histogram(St, avg)}</div>` : ''}</div>
         <div class="ccard here">${rows}<div class="counts">${legend}</div></div>
         <p class="smalln">One square per participant, numbered in the order they opened the link. Click a square to see that person’s taps. With ${TARGET} people per group, one person is about ${Math.round(100 / TARGET)}%, so read differences of 1–2 people as noise and check the recordings for the why.</p>
       </section>
       <ul class="findings">${findings(St)}</ul>
       ${compareSection(S)}
-      ${section(1, 'Did they finish, and on which try?', 'A try is one tap on the task page (the iHeart story with the sticker card). A visit is each time the task page is on screen.',
+      ${section(1, 'Who finished on which try', 'The same numbers as the chart above, with the people in each group. A visit is each time the task page was on screen.',
         `<div class="grid g2">${panel('Finished on which try', 'Taps on the task page until they tapped “Play on iHeartRadio”.', funnel(St, 'try'))}
         ${panel('Finished on which visit', 'How many times the task page had to come back before they found the link.', funnel(St, 'visit'))}</div>`)}
-      ${section(2, 'Where did they tap?', 'Every dot is one tap on the task page. Taps on the left third go back a story; anywhere else moves to the next story.',
+      ${section(2, 'Where did they tap?', 'Every dot is one tap on the task page, colored by what they tapped. Taps on the left third go back a story; anywhere else moves to the next story.',
         `<div class="panel" id="mapPanel"></div>`)}
-      ${section(3, 'The sticker card', 'Everyone who tapped the card, probably expecting it to open iHeart. In this setup the card is only an image.',
-        `<div class="panel" id="cardPanel"></div>`)}
+      ${section(3, 'Sticker card tapping behavior', 'In this setup the card is only an image: tapping it moves the story on, like any other wrong tap.',
+        `<div id="cardPanel"></div>`)}
       ${section(4, 'How long did it take?', '',
         panel('Time to finish, give up and first tap', 'Seconds from “Tap to start”. One dot per person.', `<div id="times"></div>`))}
       ${section(5, 'Every participant', 'Signs of searching, one row per person. Click a row to see their taps.',
@@ -98,15 +103,30 @@
       tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); D.openPerson(tr.dataset.row); } }; });
   }
 
+  // Bars: finished on 1st, 2nd, 3rd, 4th+ try, didn't finish
+  function histogram(St, avg){
+    const B = [['1st', s => s.done && (s.doneTry || 1) === 1, 'var(--first)'], ['2nd', s => s.done && s.doneTry === 2, 'var(--later)'],
+      ['3rd', s => s.done && s.doneTry === 3, 'var(--later)'], ['4th+', s => s.done && s.doneTry >= 4, 'var(--later)'], ['Didn’t finish', s => !s.done, 'var(--never)']];
+    const G = B.map(([l, f, col]) => ({l, col, P:St.filter(f)})), max = Math.max(1, ...G.map(g => g.P.length));
+    const W = 420, H = 210, top = 22, bottom = 40, left = 8, bw = 56, gap = (W - left * 2 - bw * 5) / 4;
+    const cx = i => left + i * (bw + gap) + bw / 2, y = v => top + (H - top - bottom) * (1 - v / max);
+    let svg = `<line x1="0" y1="${H - bottom}" x2="${W}" y2="${H - bottom}" stroke="var(--rule)"/>`;
+    G.forEach((g, i) => {
+      const h = (H - top - bottom) * g.P.length / max;
+      svg += `<g><title>${esc(g.l === 'Didn’t finish' ? 'Didn’t finish' : 'Finished on the ' + g.l + ' try')}: ${g.P.map(s => s.p).join(', ') || 'nobody'}</title>
+        <rect x="${cx(i) - bw / 2}" y="${y(g.P.length)}" width="${bw}" height="${Math.max(h, g.P.length ? 0 : 0)}" rx="6" fill="${g.col}"/></g>
+        <text x="${cx(i)}" y="${y(g.P.length) - 6}" font-size="14" font-weight="700" fill="var(--ink)" text-anchor="middle">${g.P.length}</text>
+        <text x="${cx(i)}" y="${H - bottom + 17}" font-size="12" fill="var(--muted)" text-anchor="middle">${esc(g.l)}</text>`;
+    });
+    svg += `<text x="${(cx(0) + cx(3)) / 2}" y="${H - 6}" font-size="11" fill="var(--faint)" text-anchor="middle">finished on the … try</text>`;
+    if (avg != null) { const a = Math.min(4, avg), i = Math.floor(a) - 1, xa = i >= 3 ? cx(3) : cx(i) + (cx(i + 1) - cx(i)) * (a - 1 - i);
+      svg += `<line x1="${xa}" y1="${top - 8}" x2="${xa}" y2="${H - bottom}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 3"/><text x="${xa + 5}" y="${top}" font-size="11.5" font-weight="600" fill="var(--ink)">avg ${Math.round(avg * 10) / 10}</text>`; }
+    return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Tries until they found the link">${svg}</svg>`;
+  }
+
   function findings(St){
     const n = St.length; if (!n) return '';
     const out = [], F = St.filter(s => s.done);
-    out.push(['First try', `${of(St.filter(s => s.outcome === 'first').length, n)} tapped “Play on iHeartRadio” on their very first try.`]);
-    const firstCard = St.filter(s => s.firstTry && s.firstTry.element === 'sticker-card').length;
-    const card = St.filter(s => s.cardTaps.length);
-    out.push(['Sticker card', `${of(card.length, n)} tapped the sticker card at least once${firstCard ? `; for ${people(firstCard)} it was the very first tap` : ''}.`]);
-    const rep = St.filter(s => s.cardRepeat);
-    if (card.length) out.push(['Tried the card again', `${of(rep.length, card.length)} card tappers tapped it again after it had already sent them to another story.`]);
     const fd = median(St.map(s => s.firstDelay));
     if (fd != null) out.push(['First glance', `Median of <b>${fmtS(fd)}</b> before the first tap.`]);
     if (F.length) { const mt = median(F.map(s => s.doneTry || 1)); out.push(['Time to finish', `Those who finished took a median of <b>${fmtS(median(F.map(s => s.timeToDone)))}</b> and <b>${mt}</b> ${mt === 1 ? 'try' : 'tries'}.`]); }
@@ -151,17 +171,18 @@
       else s.tries.filter(t => inVisit(t, ui.mapVisit)).forEach(t => pts.push({s, t}));
     });
     const maxV = Math.max(1, ...St.map(s => s.visits));
-    const visitBtns = [['1','1st visit'], ['2','2nd'], ['3','3rd'], ['4','4th+'], ['all','All visits']].filter(([v]) => v === 'all' || +v <= maxV);
+    const visitBtns = [['1','1st time'], ['2','2nd time'], ['3','3rd time'], ['4','4th time +'], ['all','Every time']].filter(([v]) => v === 'all' || +v <= maxV);
     const dots = pts.map(({s, t}) => `<circle cx="${t.x}" cy="${t.y}" r="${t.element === 'attribution-link' ? 9 : 8}" fill="${AREAS[D.cat(t.element)].color}" stroke="#fff" stroke-width="1.6" data-p="${esc(s.p)}" style="cursor:pointer"><title>${esc(`${s.p} · visit ${t.visit} · try ${t.try}: ${name(t.element, t.part)} → ${RESULT[t.result]}`)}</title></circle>`).join('');
     const G = {};
     pts.forEach(({s, t}) => { const k = name(t.element, t.part); G[k] = G[k] || {k, el:t.element, taps:0, P:new Map(), res:{}}; G[k].taps++; G[k].P.set(s.p, s); G[k].res[t.result] = (G[k].res[t.result] || 0) + 1; });
     const rows = Object.values(G).sort((a, b) => b.P.size - a.P.size || b.taps - a.taps);
     const who = new Set(pts.map(p => p.s.p)).size;
-    const title = ui.mapMode === 'first'
-      ? (ui.mapVisit === '1' ? 'First tap' : ui.mapVisit === 'all' ? 'First tap of every visit' : `First tap on the ${visitName(ui.mapVisit)} visit`)
-      : (ui.mapVisit === 'all' ? 'Every tap' : `Every tap on the ${visitName(ui.mapVisit)} visit`);
-    el.innerHTML = `<div class="ctrls"><div class="seg">${[['first','First tap of a visit'],['all','Every tap']].map(([k, l]) => `<button data-mm="${k}" aria-pressed="${ui.mapMode === k}">${l}</button>`).join('')}</div>
-        <div class="seg">${visitBtns.map(([v, l]) => `<button data-mv="${v}" aria-pressed="${ui.mapVisit === v}">${l}</button>`).join('')}</div></div>
+    const when = ui.mapVisit === 'all' ? 'any time they were on the task page' : ui.mapVisit === '1' ? 'when they first saw the task page' : `the ${visitName(ui.mapVisit)} time they were on the task page`;
+    const title = (ui.mapMode === 'first' ? (ui.mapVisit === 'all' ? 'First tap each time they were on the task page' : 'Each person’s first tap, ' + when) : 'All taps, ' + when);
+    el.innerHTML = `<div class="mapctl">
+        <div><span class="ctl-l">Show</span><div class="seg">${[['first','Only each person’s first tap'],['all','All taps']].map(([k, l]) => `<button data-mm="${k}" aria-pressed="${ui.mapMode === k}">${l}</button>`).join('')}</div></div>
+        <div><span class="ctl-l">Time on the task page</span><div class="seg">${visitBtns.map(([v, l]) => `<button data-mv="${v}" aria-pressed="${ui.mapVisit === v}">${l}</button>`).join('')}</div></div>
+        <p class="ctl-help">The task page is the HelloTester story with the sticker card. A wrong tap moves people to another story; if they come back, that’s their <b>2nd time</b> on the task page, and so on. Start with <b>first tap · 1st time</b> to see where people tapped at first glance.</p></div>
       <div class="grid g2w">
         <div><div class="phone"><img src="assets/story-bg.jpg" alt=""><svg viewBox="0 0 375 812" preserveAspectRatio="none" role="img" aria-label="Tap map">${zoneLayer()}${dots}</svg></div>
           <div class="legend" style="max-width:280px">${areaLegend()}</div></div>
@@ -199,20 +220,39 @@
   }
   function renderCard(St){
     const el = document.getElementById('cardPanel'), n = St.length;
+    if (!n) { el.innerHTML = '<div class="panel"><div class="empty">No participants yet.</div></div>'; return; }
     const pts = St.flatMap(s => s.cardTaps.map(t => ({s, t})));
     const T = St.filter(s => s.cardTaps.length), rep = St.filter(s => s.cardRepeat);
+    const first = St.filter(s => s.firstTry && s.firstTry.element === 'sticker-card');
+    const bars = (rows, color) => { const m = Math.max(1, ...rows.map(r => r[1]));
+      return rows.length ? rows.map(([k, v, sub]) => `<div class="hbar"><span>${esc(k)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><i style="width:${70 * v / m}%;background:${color}"></i><b>${v}</b></div>`).join('') : '<div class="empty">No card taps yet.</div>'; };
+    // Which part
     const parts = {}; pts.forEach(({t}) => { const k = t.part || ''; parts[k] = (parts[k] || 0) + 1; });
-    const maxPart = Math.max(1, ...Object.values(parts));
-    el.innerHTML = `<div class="ctrls"><div class="seg">${[['heat','Heat map'],['dots','Dots (participant number)']].map(([k, l]) => `<button data-cv="${k}" aria-pressed="${ui.cardView === k}">${l}</button>`).join('')}</div></div>
-      ${cardSvg(pts, ui.cardView, false)}
-      <div class="grid g3 cardstats">
-        <div><div class="big">${of(T.length, n)}</div><div class="lbl">tapped the card at least once (${pts.length} ${pts.length === 1 ? 'tap' : 'taps'} in all)</div>
-          <div class="big" style="margin-top:14px">${of(rep.length, T.length)}</div><div class="lbl">card tappers tried it again after it had already sent them to another story</div></div>
-        <div><div class="lbl" style="margin-bottom:8px">Which part of the card</div>${Object.keys(parts).length ? Object.entries(parts).sort((a, b) => b[1] - a[1]).map(([k, v]) =>
-          `<div class="hbar"><span>${esc(CARD_PARTS[k] || k)}</span><i style="width:${70 * v / maxPart}%"></i><b>${v}</b></div>`).join('') : '<div class="empty">No card taps yet.</div>'}</div>
-        <div><div class="lbl" style="margin-bottom:8px">Card taps per person</div>${T.length ? `<div class="cpp">${[...T].sort((a, b) => b.cardTaps.length - a.cardTaps.length || a.n - b.n).map(s =>
-          `<div>${D.sq(s, 'sm')}<span>${s.cardTaps.length} ${s.cardTaps.length === 1 ? 'tap' : 'taps'}${s.cardVisits > 1 ? ` · on ${s.cardVisits} visits` : ''}</span>${s.cardRepeat ? '<em>tried again</em>' : ''}</div>`).join('')}</div>` : '<div class="empty">Nobody yet.</div>'}</div>
-      </div>`;
+    // What the tap did
+    const res = {}; pts.forEach(({t}) => { res[t.result] = (res[t.result] || 0) + 1; });
+    // On which visit (do they keep trying the card when they come back?)
+    const vis = [1, 2, 3, 4].map(v => [v === 4 ? '4th time or later' : `${ord(v)} time`, pts.filter(({t}) => v === 4 ? t.visit >= 4 : t.visit === v).length]).filter(r => r[1]);
+    // Did card tappers still finish?
+    const Tf = T.filter(s => s.done), Tfirst = T.filter(s => s.outcome === 'first');
+    const avgTaps = T.length ? Math.round(10 * pts.length / T.length) / 10 : 0;
+    el.innerHTML = `
+      <div class="tiles">
+        <div class="tile"><small>Tapped the card</small><b>${T.length} of ${n}</b><span>at least once</span></div>
+        <div class="tile"><small>Card was the first tap</small><b>${first.length} of ${n}</b><span>the very first thing they tapped</span></div>
+        <div class="tile"><small>Tapped it again</small><b>${rep.length} of ${T.length}</b><span>after the card had already sent them away</span></div>
+        <div class="tile"><small>Card taps in all</small><b>${pts.length}</b><span>${T.length ? `${avgTaps} per person who tapped it` : ''}</span></div>
+      </div>
+      <div class="panel"><div class="ctrls"><h3 style="margin-right:auto">Where on the card they tapped</h3><div class="seg">${[['heat','Heat map'],['dots','Dots (participant number)']].map(([k, l]) => `<button data-cv="${k}" aria-pressed="${ui.cardView === k}">${l}</button>`).join('')}</div></div>
+        ${cardSvg(pts, ui.cardView, false)}
+        <div class="grid g3 cardstats">
+          <div><div class="lbl">Which part of the card</div>${bars(Object.entries(parts).sort((a, b) => b[1] - a[1]).map(([k, v]) => [CARD_PARTS[k] || k, v]), 'var(--sticker)')}</div>
+          <div><div class="lbl">What the tap did</div>${bars(Object.entries(res).sort((a, b) => b[1] - a[1]).map(([k, v]) => [RESULT[k], v]), 'var(--sNext)')}</div>
+          <div><div class="lbl">When they tapped it</div>${bars(vis.map(([k, v]) => [k, v, '']), 'var(--sMain)')}<div class="lbl" style="margin-top:6px">on the task page. Taps on the 2nd time or later mean they came back and tried the card again.</div></div>
+        </div></div>
+      <div class="panel"><h3>Each person who tapped the card</h3>
+        <p class="sub">${T.length ? `Of the ${T.length} who tapped the card, <b>${Tf.length}</b> still found the link${Tfirst.length ? ` (${Tfirst.length} on the 1st try)` : ''} and <b>${T.length - Tf.length}</b> never did.` : 'Nobody has tapped the card yet.'}</p>
+        ${T.length ? `<div class="cpp">${[...T].sort((a, b) => b.cardTaps.length - a.cardTaps.length || a.n - b.n).map(s =>
+          `<div>${D.sq(s, 'sm')}<span><b>${s.cardTaps.length}</b> ${s.cardTaps.length === 1 ? 'tap' : 'taps'}${s.cardVisits > 1 ? ` over ${s.cardVisits} visits` : ''} · ${s.done ? `found the link on try ${s.doneTry || 1}` : 'never found the link'}</span>${s.cardRepeat ? '<em>tried again</em>' : ''}</div>`).join('')}</div>` : ''}</div>`;
     el.querySelectorAll('[data-cv]').forEach(b => b.onclick = () => { ui.cardView = b.dataset.cv; renderCard(St); });
     D.wirePeople(el);
   }

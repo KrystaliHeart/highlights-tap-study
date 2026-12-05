@@ -105,11 +105,14 @@ prototype → Google Apps Script web app → Google Sheet "Highlights_Share_Tap 
 - **Participants are numbered P1, P2… across all versions** in the order they opened the link
   (`page_open`, else `story_start`). Test (`#debug`) sessions are numbered T1, T2… and hidden unless ticked.
   `Dash.TARGET = 6` planned participants per group (3 × 6 = 18).
-- Summary ("All" in the side list): headline + one row of P-squares per group; findings; "Groups side by side"
-  (only on the All tab with data in 2+ groups); 1) finished on which try / which visit; 2) tap map (first tap of
-  a visit or every tap, filter by visit) with a spot list; 3) sticker card close-up (heat map or numbered
-  dots, drawn from version A's card layout, `CARD` / `CARD_ZONES`), taps by part, per person, "tried
-  again"; 4) time to finish / give up / first tap (beeswarm); 5) table of every participant; 6) after iHeart.
+- Summary ("All" in the side list): headline "X of N people finished the task" with an outcome list
+  (**finished on the 1st try** highlighted, finished after more tries, didn't finish, average tries to
+  finish) and a "Tries until they found the link" bar chart; group squares; findings; "Groups side by
+  side" (All tab, 2+ groups with data); 1) who finished on which try / visit; 2) tap map (Show: only each
+  person's first tap / all taps × Time on the task page: 1st, 2nd, 3rd, 4th+ time, every time);
+  3) **Sticker card tapping behavior** (tiles, heat map / numbered dots drawn from group A's card layout
+  `CARD` / `CARD_ZONES`, which part, what the tap did, which time on the task page, each card tapper and
+  whether they still found the link); 4) time to finish / give up / first tap; 5) table; 6) after iHeart.
 - One participant (P… in the side list), within the selected group tab: narrative, tiles, journey strip, phone with numbered
   taps (filter by visit, Replay), step-by-step list, their card taps, iHeart player use. ↑/↓ keys move.
 - `dash.js` = data (sessions, visits, tries, what each tap did, P numbering), chrome, CSV, sample data
