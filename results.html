@@ -253,7 +253,7 @@
       CARD_ZONES.map(([k, x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="none" stroke="#5f6570" stroke-opacity=".35" stroke-dasharray="2 2" stroke-width=".6"/>`).join('');
     if (mode === 'heat') g += `<g filter="url(#${id}b)">${pts.map(({t}) => `<circle cx="${t.x}" cy="${t.y}" r="9" fill="#c6002b" fill-opacity=".32"/>`).join('')}</g>` +
       pts.map(({s, t}) => `<circle cx="${t.x}" cy="${t.y}" r="1.8" fill="#15171c"><title>${esc(s.p)} · ${esc(CARD_PARTS[t.part || ''] || t.part)}</title></circle>`).join('');
-    else g += pts.map(({s, t}) => `<g data-p="${esc(s.p)}" style="cursor:pointer"><circle cx="${t.x}" cy="${t.y}" r="5.2" fill="var(--sticker)" stroke="#fff" stroke-width="1"/><text x="${t.x}" y="${t.y + 1.8}" font-size="5" font-weight="700" fill="#fff" text-anchor="middle">${esc(numbered ? t.try : s.p.slice(1))}</text><title>${esc(s.p)} · try ${t.try} · ${esc(CARD_PARTS[t.part || ''] || t.part)}</title></g>`).join('');
+    else g += pts.map(({s, t}) => `<g data-p="${esc(s.p)}" style="cursor:pointer"><circle cx="${t.x}" cy="${t.y}" r="5.2" fill="var(--sticker)" stroke="#fff" stroke-width="1"/><text x="${t.x}" y="${t.y + 1.8}" font-size="5" font-weight="700" fill="#fff" text-anchor="middle">${esc(numbered ? t.try : s.p.replace(/^\D+/, ''))}</text><title>${esc(s.p)} · try ${t.try} · ${esc(CARD_PARTS[t.part || ''] || t.part)}</title></g>`).join('');
     return `<svg class="cardsvg" viewBox="${vb}" style="background:#f4f4f5" role="img" aria-label="Taps on the sticker card">${g}</svg>`;
   }
   function renderCard(St){
@@ -324,7 +324,7 @@
       if (i) svg += `<line x1="0" y1="${l.y - l.half - 4}" x2="${W}" y2="${l.y - l.half - 4}" stroke="var(--rule)"/>`;
       svg += `<text x="0" y="${l.y - 2}" font-size="12.5" fill="var(--ink)" font-weight="500">${l.lab}</text><text x="0" y="${l.y + 14}" font-size="11.5" fill="var(--muted)">${l.pts.length ? 'median ' + fmtS(med) : 'nobody'}</text>`;
       if (med != null) svg += `<line x1="${x(med)}" y1="${l.y - l.half + 2}" x2="${x(med)}" y2="${l.y + l.half - 2}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="3 3"/>`;
-      l.pts.forEach(({s, v, cx, dy}) => { svg += `<g data-p="${esc(s.p)}" style="cursor:pointer"><circle cx="${cx}" cy="${l.y + dy}" r="${R}" fill="${OUT_COLOR[s.outcome]}" stroke="#fff" stroke-width="1.5"/><text x="${cx}" y="${l.y + dy + 3.5}" font-size="9" font-weight="700" fill="#fff" text-anchor="middle">${esc(s.p.slice(1))}</text><title>${esc(s.p)}: ${fmtS(v)}</title></g>`; });
+      l.pts.forEach(({s, v, cx, dy}) => { svg += `<g data-p="${esc(s.p)}" style="cursor:pointer"><circle cx="${cx}" cy="${l.y + dy}" r="${R}" fill="${OUT_COLOR[s.outcome]}" stroke="#fff" stroke-width="1.5"/><text x="${cx}" y="${l.y + dy + 3.5}" font-size="9" font-weight="700" fill="#fff" text-anchor="middle">${esc(s.p.replace(/^\D+/, ''))}</text><title>${esc(s.p)}: ${fmtS(v)}</title></g>`; });
     });
     el.innerHTML = `<div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:620px" role="img" aria-label="Times per person">${svg}</svg></div>
       <div class="legend">${['first','later','never'].map(k => `<span><i style="background:${OUT_COLOR[k]}"></i>${esc(OUTCOME[k])}</span>`).join('')}<span>Number = participant · dashed line = median</span></div>`;
@@ -339,7 +339,7 @@
       <th>First tap</th><th>Before 1st tap</th><th>Card taps</th><th title="Tapped the card again after it had already sent them away">Card again</th><th title="Wrong taps that sent them to another story">Wrong-way trips</th>
       <th title="The 20 s story ended by itself and moved on">Story ran out</th><th>Press and hold</th><th>Time to finish</th><th title="Tapped the link while the 3 s end card was showing">Link in end card</th></tr></thead><tbody>
       ${[...St].sort((a, b) => a.n - b.n).map(s => `<tr tabindex="0" data-row="${esc(s.p)}">
-        <td>${D.pid(s)}${s.debug ? '<span class="tag">test</span>' : ''}</td><td>${D.vtag(s)}</td>
+        <td>${D.pid(s)}${s.debug ? '<span class="tag pilot">pilot</span>' : ''}</td><td>${D.vtag(s)}</td>
         <td>${D.device(s.ua)}${D.isDesktop(s) ? '<span class="tag warn">desktop</span>' : ''}</td>
         <td>${esc(OUTCOME[s.outcome])}</td><td>${s.done ? s.doneTry ?? '–' : s.tries.length + ' (no link)'}</td><td>${s.visits}</td>
         <td>${s.firstTry ? esc(name(s.firstTry.element, s.firstTry.part)) : '–'}</td><td>${fmtS(s.firstDelay)}</td>
@@ -414,7 +414,7 @@
       ['Wrong-way trips', s.trips, [s.autoAdv ? `story ran out ×${s.autoAdv}` : '', s.holds ? `press and hold ×${s.holds}` : ''].filter(Boolean).join(' · ')]];
     return `<div class="phead">
         <div><h2>${esc(s.p)} ${D.vtag(s)}</h2>
-          <div class="meta">Session code <b>${esc(s.id)}</b> · ${esc(D.device(s.ua))}${D.isDesktop(s) ? ' <span class="tag warn">desktop: tapped with a mouse</span>' : ''}${s.debug ? ' <span class="tag">test</span>' : ''} · opened ${esc(D.when(s.opened))}</div></div>
+          <div class="meta">Session code <b>${esc(s.id)}</b> · ${esc(D.device(s.ua))}${D.isDesktop(s) ? ' <span class="tag warn">desktop: tapped with a mouse</span>' : ''}${s.debug ? ' <span class="tag pilot">pilot</span>' : ''} · opened ${esc(D.when(s.opened))}</div></div>
         <div class="pnav"><button class="btn" ${prev ? `data-p="${esc(prev.p)}"` : 'disabled'}>‹ ${prev ? esc(prev.p) : ''}</button><button class="btn" ${next ? `data-p="${esc(next.p)}"` : 'disabled'}>${next ? esc(next.p) : ''} ›</button></div>
       </div>
       <p class="pstory"><i style="background:${OUT_COLOR[s.outcome]}"></i><span>${narrative(s)}</span></p>

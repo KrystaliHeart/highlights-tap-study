@@ -33,8 +33,11 @@ USING IT
 - Without a key the dashboard shows only sample data; the key keeps the real data private.
 - Each participant's start screen shows a session code: VA-… / VB-… / VC-… for versions A/B/C (HB-… = version A before versions existed; HA-… / HL-… = archived Link A). It appears in their UserTesting
   recording and matches the Session column in the dashboard.
-- Your own test runs: open the test link with #debug at the end. Those sessions are tagged "test" and hidden
-  from the dashboard unless you tick "Include my test sessions".
+- Pilot sessions: send pilot participants the test link with #pilot at the end
+  (https://krystaliheart.github.io/highlights-tap-study/#pilot). It looks exactly like the real test.
+  For your own runs use #debug instead (adds the researcher panel). Both are tagged "pilot", numbered PL1, PL2…,
+  and hidden from the dashboard unless you tick "Include pilot sessions". The Manage page has a Pilot filter
+  where you can remove them.
 
 RESEARCHER VIEW ON THE TEST PAGE
 - Add #debug to the test link to see taps live on that device, with red dots and CSV download.

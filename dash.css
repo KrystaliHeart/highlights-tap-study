@@ -365,3 +365,9 @@ dialog.aboutdlg{width:min(980px,94vw);padding:0;max-height:88vh}
 .rqhead h2 .rqtag + .rqtag{margin-left:6px}
 .rq{scroll-margin-top:120px}
 @media (max-width:1000px){.aboutbody{grid-template-columns:1fr;gap:20px}}
+
+/* Pilot sessions (#pilot / #debug links): dashed outline, same neutral palette */
+.tag.pilot{background:var(--surface);border:1px dashed #b4b4bb;color:var(--ink2);padding:0 6px}
+.sq.pilot{outline:1px dashed #8f8f97;outline-offset:2px}
+.sq.pilot.on{outline:none}
+.mhead .acts .seg button{font-size:13.5px}

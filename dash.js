@@ -141,17 +141,17 @@ window.Dash = (() => {
       all.push(s);
     });
 
-    // P1, P2… in the order people opened the link (test sessions get T1, T2…)
+    // P1, P2… in the order people opened the link. Pilot sessions (#pilot / #debug links; the Sheet's `debug` column) get PL1, PL2…
     all.sort((a, b) => String(a.opened || '').localeCompare(String(b.opened || '')) || a.id.localeCompare(b.id));
     let p = 0, tn = 0;
-    all.forEach(s => { s.p = s.debug ? 'T' + (++tn) : 'P' + (++p); s.n = s.debug ? 1000 + tn : p; });
+    all.forEach(s => { s.p = s.debug ? 'PL' + (++tn) : 'P' + (++p); s.n = s.debug ? 1000 + tn : p; });
     return all.filter(s => includeTest || !s.debug);
   }
 
   function inScope(all){ return state.version === 'all' ? all : all.filter(s => s.version === state.version); }
 
   // ---------- Small shared pieces ----------
-  const sq = (s, extra = '') => `<button class="sq ${s.p === state.person ? 'on' : ''} ${extra}" style="background:${OUT_COLOR[s.outcome]}" data-p="${esc(s.p)}" title="${esc(`${s.p} · group ${s.version} · ${OUTCOME[s.outcome]}`)}" aria-label="${esc(`${s.p}, ${OUTCOME[s.outcome]}`)}"><span>${esc(s.p)}</span></button>`;
+  const sq = (s, extra = '') => `<button class="sq ${s.p === state.person ? 'on' : ''} ${s.debug ? 'pilot' : ''} ${extra}" style="background:${OUT_COLOR[s.outcome]}" data-p="${esc(s.p)}" title="${esc(`${s.p} · group ${s.version} · ${OUTCOME[s.outcome]}`)}" aria-label="${esc(`${s.p}, ${OUTCOME[s.outcome]}`)}"><span>${esc(s.p)}</span></button>`;
   const pid = s => `<button class="pid" data-p="${esc(s.p)}"><i style="background:${OUT_COLOR[s.outcome]}"></i>${esc(s.p)}</button>`;
   const vtag = s => `<span class="vtag v${s.version}">${s.version}</span>`;
   const PLAYER_LABEL = {like:'liked', mute:'muted', unmute:'unmuted', pause:'paused', replay:'replayed', seek:'dragged the progress bar'};
@@ -180,7 +180,7 @@ window.Dash = (() => {
     document.getElementById('bar').innerHTML = `<div class="wrap">
       <h1><img class="brand" src="assets/iheart-logo.svg" alt="iHeart" width="64" height="15"><i class="brandsep" aria-hidden="true"></i>Highlights share <span>· Instagram tap study</span></h1>
       <button class="navlink" id="aboutBtn">About study</button>
-      <label class="toggle"><input type="checkbox" id="incTest"> Include my test sessions</label>
+      <label class="toggle" title="Pilot sessions come from links ending in #pilot (or your own #debug runs). They’re numbered PL1, PL2… and kept out of the results unless this is ticked."><input type="checkbox" id="incTest"> Include pilot sessions</label>
       <div class="status" id="status"><i></i><span>Connecting</span></div>
       <button class="btn" id="settingsBtn">Settings</button>
       <div class="btnpair"><button class="btn" id="exportBtn">Download CSV</button><a class="btn" id="manageBtn" href="manage.html">Manage</a></div></div>
@@ -225,7 +225,7 @@ window.Dash = (() => {
   // ---------- Download CSV: one row per tap (story screens), participant summary on every row ----------
   function exportCsv(){
     const S = inScope(build(document.getElementById('incTest').checked));
-    const cols = ['participant','group','session_code','test','device','opened_link_at','outcome','finished','finished_on_try','finished_on_visit','time_to_finish_s',
+    const cols = ['participant','group','session_code','pilot','device','opened_link_at','outcome','finished','finished_on_try','finished_on_visit','time_to_finish_s',
       'tries','visits_to_task_page','first_tap','first_tap_after_s','sticker_card_taps','tapped_card_again_after_leaving','wrong_way_trips','story_ran_out','press_and_hold',
       'link_during_end_card','time_in_iheart_s','player_actions',
       'tap_number','on_screen','visit','try_number','element','part','label','area','what_happened','x','y','time_s','video_time_s','long_press','press_ms','input'];
@@ -300,16 +300,16 @@ window.Dash = (() => {
     const UA = ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X)', 'Mozilla/5.0 (Linux; Android 15; Pixel 8)', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)'];
     // [version, base chance of tapping the link on a try, most tries before giving up]
     // (a base of 0 = never finds the link)
-    const PLAN = [['A',.25,6],['A',0,5],['B',.5,6],['A',.2,8],['C',.3,6],['B',.35,5],['A',.55,6],['C',0,4],['B',.25,7],['A',.15,6],['B',.45,6],['C',.4,6],['A',0,7],['C',.2,5]];
-    PLAN.forEach(([v, base, maxTries], i) => {
+    const PLAN = [['A',.6,4,true],['B',0,3,true],['A',.25,6],['A',0,5],['B',.5,6],['A',.2,8],['C',.3,6],['B',.35,5],['A',.55,6],['C',0,4],['B',.25,7],['A',.15,6],['B',.45,6],['C',.4,6],['A',0,7],['C',.2,5]];
+    PLAN.forEach(([v, base, maxTries, pilot = false], i) => {
       const id = 'V' + v + '-' + code(), at = new Date(now - (PLAN.length + 1 - i) * 29 * 60000).toISOString();
       const ua = i === 9 ? UA[2] : rnd() > .2 ? UA[0] : UA[1];
       let t = 0, seq = 0, screen = 'start', visitStart = 0;
       const ev = (type, extra = {}) => events.push({session:id, type, t_ms:Math.round(t), screen, received_at:at, ...extra});
       const tap = (el, part, x, y, extra = {}) => taps.push({session:id, seq:++seq, screen, element:el, part, x:+x.toFixed(1), y:+y.toFixed(1), t_ms:Math.round(t),
         video_time: screen === 'story' ? +((t - visitStart)/1000).toFixed(2) : null, story_loop:0, pointer:'touch', press_ms:Math.round(between(70, 200)), long_press:false, received_at:at, ...extra});
-      ev('page_open', {debug:false, user_agent:ua, viewport:'390x844@3'});
-      screen = 'story'; ev('story_start', {debug:false, user_agent:ua, viewport:'390x844@3'});
+      ev('page_open', {debug:pilot, user_agent:ua, viewport:'390x844@3'});
+      screen = 'story'; ev('story_start', {debug:pilot, user_agent:ua, viewport:'390x844@3'});
       t = between(1500, 6500);
       let tries = 0, done = false;
       while (tries < maxTries) {

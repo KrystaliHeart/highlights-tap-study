@@ -28,22 +28,22 @@
   <div class="mhead">
     <div>
       <h2>Manage participant data</h2>
-      <p>Remove a participant to take them off the dashboard (for example a broken or duplicate session). Their data moves to the “Removed” tabs in your Google Sheet, so you can restore it below.</p>
+      <p>Remove a participant to take them off the dashboard (for example a broken or duplicate session, or a pilot you no longer need). Their data moves to the “Removed” tabs in your Google Sheet, so you can restore it below.</p>
     </div>
     <div class="acts">
-      <label class="toggle"><input type="checkbox" id="incTest"> Show my test sessions</label>
+      <div class="seg" id="kindSeg" role="group" aria-label="Show"><button data-k="all" aria-pressed="true">All</button><button data-k="real" aria-pressed="false">Participants</button><button data-k="pilot" aria-pressed="false">Pilot</button></div>
       <button class="btn danger" id="clearBtn">Clear all data</button>
     </div>
   </div>
 
   <section class="panel">
-    <h3 id="liveTitle">Participants on the dashboard</h3>
-    <p class="sub">Numbered in the order they opened the link. Removing someone renumbers the people after them.</p>
+    <h3 id="liveTitle">Sessions</h3>
+    <p class="sub">Participants are numbered P1, P2… and pilot sessions PL1, PL2…, in the order they opened the link. Pilot sessions stay off the dashboard unless “Include pilot sessions” is ticked there. Removing someone renumbers the people after them.</p>
     <div class="tscroll" id="liveTable"></div>
   </section>
 
   <section class="panel">
-    <h3 id="goneTitle">Removed participants</h3>
+    <h3 id="goneTitle">Removed</h3>
     <p class="sub">Not shown on the dashboard. Restore puts them back in their original place.</p>
     <div class="tscroll" id="goneTable"></div>
   </section>
@@ -70,7 +70,9 @@
 (() => {
   const D = Dash, {esc, when, device, OUTCOME, OUT_COLOR} = D, st = D.state;
   const $ = id => document.getElementById(id);
-  let removed = {taps:[], events:[]}, canRemove = true, lastSig = '';
+  let removed = {taps:[], events:[]}, canRemove = true, lastSig = '', kind = 'all';
+  const PILOT_TAG = '<span class="tag pilot">pilot</span>';
+  const keep = s => kind === 'all' || (kind === 'pilot' ? s.debug : !s.debug);
 
   // ---------- Data ----------
   const api = async (params) => {
@@ -115,20 +117,23 @@
 
   // ---------- Render ----------
   function render(){
-    const inc = $('incTest').checked;
-    const S = D.build(inc).sort((a, b) => a.n - b.n);
-    const R = removedList().filter(s => inc || !s.debug);
-    $('liveTitle').textContent = `Participants on the dashboard (${S.length})`;
-    $('goneTitle').textContent = `Removed participants (${R.length})`;
-    $('liveTable').innerHTML = !S.length ? '<div class="empty">No participants yet.</div>' :
+    const ALL = D.build(true), RALL = removedList();
+    const S = ALL.filter(keep).sort((a, b) => (a.debug - b.debug) || a.n - b.n);
+    const R = RALL.filter(keep);
+    const nP = ALL.filter(s => s.debug).length;
+    document.querySelectorAll('#kindSeg [data-k]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.k === kind);
+      b.textContent = {all:'All', real:'Participants', pilot:'Pilot'}[b.dataset.k] + ` (${b.dataset.k === 'all' ? ALL.length : b.dataset.k === 'pilot' ? nP : ALL.length - nP})`; });
+    $('liveTitle').textContent = `${{all:'Sessions', real:'Participants', pilot:'Pilot sessions'}[kind]} (${S.length})`;
+    $('goneTitle').textContent = `Removed (${R.length})`;
+    $('liveTable').innerHTML = !S.length ? `<div class="empty">${kind === 'pilot' ? 'No pilot sessions. Pilot links end in #pilot.' : 'No participants yet.'}</div>` :
       `<table class="mtable"><thead><tr><th>Participant</th><th>Group</th><th>Session code</th><th>Opened the link</th><th>Device</th><th>Outcome</th><th>Story taps</th><th></th></tr></thead><tbody>
-      ${S.map(s => `<tr><td><b>${esc(s.p)}</b>${s.debug ? '<span class="tag">test</span>' : ''}</td><td>Group ${esc(s.version)}</td><td><code>${esc(s.id)}</code></td>
+      ${S.map(s => `<tr><td><b>${esc(s.p)}</b>${s.debug ? PILOT_TAG : ''}</td><td>Group ${esc(s.version)}</td><td><code>${esc(s.id)}</code></td>
         <td>${when(s.opened)}</td><td>${device(s.ua)}</td>
         <td><span class="odot" style="background:${OUT_COLOR[s.outcome]}"></span>${esc(OUTCOME[s.outcome])}</td><td>${s.taps.length}</td>
         <td><button class="btn small ghost" data-rm="${esc(s.id)}" data-p="${esc(s.p)}" ${canRemove ? '' : 'disabled title="Update the Apps Script first"'}>Remove</button></td></tr>`).join('')}</tbody></table>`;
     $('goneTable').innerHTML = !R.length ? '<div class="empty">Nobody has been removed.</div>' :
       `<table class="mtable"><thead><tr><th>Session code</th><th>Group</th><th>Opened the link</th><th>Device</th><th>Story taps</th><th></th></tr></thead><tbody>
-      ${R.map(s => `<tr><td><code>${esc(s.id)}</code>${s.debug ? '<span class="tag">test</span>' : ''}</td><td>Group ${esc(s.version)}</td><td>${when(s.opened)}</td><td>${device(s.ua)}</td><td>${s.taps}</td>
+      ${R.map(s => `<tr><td><code>${esc(s.id)}</code>${s.debug ? PILOT_TAG : ''}</td><td>Group ${esc(s.version)}</td><td>${when(s.opened)}</td><td>${device(s.ua)}</td><td>${s.taps}</td>
         <td><button class="btn small" data-restore="${esc(s.id)}">Restore</button></td></tr>`).join('')}</tbody></table>`;
     document.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => askRemove(b.dataset.rm, b.dataset.p));
     document.querySelectorAll('[data-restore]').forEach(b => b.onclick = () => restore(b.dataset.restore, b));
@@ -180,9 +185,7 @@
     } catch (e) { $('clearMsg').textContent = 'Couldn’t clear: ' + e.message; $('clearMsg').style.display = 'block'; $('clearGo').disabled = false; $('clearGo').textContent = 'Try again'; }
   };
 
-  const inc = $('incTest');
-  inc.checked = D.store.get('tapstudy.incTest') === '1';
-  inc.onchange = () => { D.store.set('tapstudy.incTest', inc.checked ? '1' : '0'); render(); };
+  document.querySelectorAll('#kindSeg [data-k]').forEach(b => b.onclick = () => { kind = b.dataset.k; render(); });
   load(); setInterval(() => { if (!document.querySelector('dialog[open]')) load(); }, 10000);
 })();
 </script>

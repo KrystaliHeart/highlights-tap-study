@@ -90,8 +90,11 @@ prototype → Google Apps Script web app → Google Sheet "Highlights_Share_Tap 
   `app_pause_button|video`, `app_play_button|video`, `app_replay_button|video` (suffix = side button
   or tap on the video), `app_seek_forward|back` (progress bar drag released).
 - Archived Link A data also has `story_loop`, `back_to_instagram` and `task_opened`.
-- Sessions opened with `#debug` in the URL have `debug=true` and are hidden in the dashboards
-  unless "Include my test sessions" is ticked. `#debug` also shows a researcher panel on the test page.
+- **Pilot sessions:** links ending in `#pilot` (pilot participants: looks exactly like the real test) or
+  `#debug` (your own runs: also shows the researcher panel) log `debug=true` (the Sheet column keeps the name
+  `debug`). The UI calls them **pilot**: numbered PL1, PL2…, hidden on the dashboard unless "Include pilot
+  sessions" is ticked, dashed outline on their squares, "pilot" tag. The Manage page lists them with an
+  All / Participants / Pilot filter so they can be removed.
 
 ## Dashboard (`results.html`)
 - Goal: can people **finish the task** (= tap "Play on iHeartRadio" and land in the iHeart app)?
@@ -108,7 +111,7 @@ prototype → Google Apps Script web app → Google Sheet "Highlights_Share_Tap 
   - Under each tab, a side list: **All** (the summary for that group) + **P1, P2…** (one participant).
   - URL hash keeps the state: `#v=A&p=P3`; old `#s=<session code>` links still work.
 - **Participants are numbered P1, P2… across all versions** in the order they opened the link
-  (`page_open`, else `story_start`). Test (`#debug`) sessions are numbered T1, T2… and hidden unless ticked.
+  (`page_open`, else `story_start`). Pilot (`#pilot` / `#debug`) sessions are numbered PL1, PL2… and hidden unless ticked.
   `Dash.TARGET = 6` planned participants per group (3 × 6 = 18).
 - **About study** button in the top bar opens a dialog (`about()` / `mountAbout()` / `RQ` in results.html): study purpose,
   the 6-per-design caution, and the three research questions, each linking to the sections that answer it

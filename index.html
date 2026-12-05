@@ -336,7 +336,9 @@ body:not(.debug) #dots{display:none}
 
   // ---------- Session ----------
   const MODE = (window.STUDY_MODE === 'B' || /(^|\/)b(\.html)?$/i.test(location.pathname) || /\bB\b/.test(location.hash)) ? 'B' : 'A';
+  // #debug = your own run: researcher panel + tagged as a pilot. #pilot = pilot participant: looks like the real test, tagged as a pilot.
   const debug = /debug/i.test(location.hash);
+  const pilot = debug || /pilot/i.test(location.hash);
   if (debug) { document.body.classList.add('debug'); if (innerWidth >= 900) document.body.classList.add('dbgopen'); }
   document.getElementById('dbgToggle').addEventListener('click', () => document.body.classList.toggle('dbgopen'));
   // Version of the sticker card (A/B/C). Session codes: VA-…, VB-…, VC-… (archived Link A: HA-…)
@@ -361,7 +363,7 @@ body:not(.debug) #dots{display:none}
   }
 
   // Logged as soon as the page opens, so participants are numbered P1, P2… in the order they opened the link
-  if (MODE === 'B') setTimeout(() => logEvent('page_open', {viewport: session.viewport, user_agent: session.ua, debug: debug}), 0);
+  if (MODE === 'B') setTimeout(() => logEvent('page_open', {viewport: session.viewport, user_agent: session.ua, debug: pilot}), 0);
 
   // ---------- Start ----------
   const start = document.getElementById('start');
@@ -374,7 +376,7 @@ body:not(.debug) #dots{display:none}
     appV.preload = 'auto';
     // Unlock sound for the app video inside this tap, so it can start later without another tap
     { const p = appV.play(); appV.pause(); if (p) p.catch(() => {}); }
-    logEvent('story_start', {viewport: session.viewport, user_agent: session.ua, debug: debug});
+    logEvent('story_start', {viewport: session.viewport, user_agent: session.ua, debug: pilot});
     if (MODE === 'B') storyV.loop = false;
   }, {once:true});
 
