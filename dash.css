@@ -338,3 +338,30 @@ dialog .row{display:flex;justify-content:flex-end;gap:8px;margin-top:22px}
   .phone{width:220px}.phone.big{width:240px}
   .sq{width:26px;height:26px}
 }
+
+/* ---------- About this study (research context) ---------- */
+.about{background:var(--surface);border:1px solid var(--rule);border-radius:var(--r);margin:0 0 28px}
+.about summary{display:flex;align-items:baseline;gap:12px;padding:14px 20px;cursor:pointer;list-style:none;user-select:none}
+.about summary::-webkit-details-marker{display:none}
+.about summary::before{content:"";width:7px;height:7px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(-45deg);transition:transform .15s;align-self:center;flex:none}
+.about[open] summary::before{transform:rotate(45deg) translate(-2px,-1px)}
+.about summary span{font-weight:600;font-size:15px}
+.about summary small{color:var(--muted);font-size:13.5px}
+.about summary:focus-visible{outline:2px solid var(--focus);outline-offset:-2px;border-radius:var(--r)}
+.aboutbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px;padding:4px 20px 20px 39px}
+.purpose p{margin:0 0 10px;color:var(--ink2);max-width:70ch}
+.purpose .caution{margin:14px 0 0;padding:8px 12px;border-left:2px solid var(--ink);background:var(--hover);color:var(--ink);font-size:14px}
+.rqlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.rqlist li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--rule2)}
+.rqlist li:first-child{padding-top:0;border-top:0}
+.rqlist p{margin:0;color:var(--ink);font-weight:500}
+.rqlist small{display:block;margin-top:6px;font-size:13px;color:var(--muted)}
+.rqsecs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.seclink{border:1px solid var(--rule);background:var(--surface);border-radius:var(--r-sm);padding:3px 9px;font-size:13px;color:var(--ink2);cursor:pointer;transition:background .12s,border-color .12s}
+.seclink:hover{background:var(--hover);border-color:#dcdce0;color:var(--ink)}
+.seclink:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.rqtag{display:inline-flex;align-items:center;height:22px;padding:0 7px;border-radius:5px;border:1px solid var(--rule);background:var(--surface);font:600 12px/1 var(--mono);color:var(--ink2);letter-spacing:.02em;white-space:nowrap}
+.rqhead h2 .rqtag{margin-left:10px;vertical-align:3px}
+.rqhead h2 .rqtag + .rqtag{margin-left:6px}
+.rq{scroll-margin-top:120px}
+@media (max-width:1000px){.aboutbody{grid-template-columns:1fr;gap:20px;padding-left:20px}}

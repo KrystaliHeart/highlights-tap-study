@@ -31,7 +31,34 @@
   const of = (k, n) => `<b>${k} of ${n}</b>`;
   const lower1 = s => s.charAt(0).toLowerCase() + s.slice(1);
   const panel = (title, sub, body, cls = '') => `<div class="panel ${cls}"><h3>${title}</h3>${sub ? `<p class="sub">${sub}</p>` : ''}${body}</div>`;
-  const section = (num, title, sub, body) => `<section class="rq"><div class="rqhead">${num ? `<span class="num">${String(num).padStart(2, '0')}</span>` : ''}<div><h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}</div></div>${body}</section>`;
+  const section = (num, title, sub, body, rqs = []) => `<section class="rq" ${num ? `id="sec${num}"` : ''}><div class="rqhead">${num ? `<span class="num">${String(num).padStart(2, '0')}</span>` : ''}<div><h2>${title}${rqs.map(r => `<span class="rqtag" title="${esc(RQ[r - 1].q)}">RQ${r}</span>`).join('')}</h2>${sub ? `<p>${sub}</p>` : ''}</div></div>${body}</section>`;
+
+  // ---------- Research context ----------
+  const RQ = [
+    {q:'How do viewers find a way to keep watching a highlight from an Instagram Story?', secs:[1, 2, 4]},
+    {q:'What do viewers expect the white box to do, and what in the design shapes that expectation?', secs:[3], why:true},
+    {q:'How well do the link destination and the white box match what viewers expect and need to understand the post?', secs:[6, 3], why:true},
+  ];
+  const SEC_NAME = {1:'Who finished on which try', 2:'Where did they tap?', 3:'Sticker card (the white box)', 4:'How long did it take?', 6:'After they landed in iHeart'};
+  function about(){
+    const open = D.store.get('tapstudy.aboutOpen') !== '0';
+    return `<details class="about" id="about" ${open ? 'open' : ''}><summary><span>About this study</span><small>Purpose and research questions</small></summary>
+      <div class="aboutbody">
+        <div class="purpose">
+          <p>This unmoderated study tests how viewers interact with the iHeart clip share card on Instagram Stories. Participants see one of three card designs (A, B, or C) in a prototype. Only the “Play on iHeartRadio” link opens iHeart; tapping anywhere else moves to the next or previous story, as on Instagram.</p>
+          <p>The study checks whether viewers notice this link, whether they expect the white box (the sticker card) to be tappable, and whether the link takes them where they expect. The companion survey compares the three designs on comprehension and preference; this study explains the interaction behavior behind those results.</p>
+          <p class="caution">With 6 participants per design, the results describe patterns. They do not show statistical differences between designs.</p>
+        </div>
+        <ol class="rqlist">${RQ.map((r, i) => `<li><span class="rqtag">RQ${i + 1}</span><div><p>${esc(r.q)}</p>
+          <div class="rqsecs">${r.secs.map(n => `<button class="seclink" data-goto="sec${n}">${String(n).padStart(2, '0')} ${esc(SEC_NAME[n])}</button>`).join('')}</div>
+          ${r.why ? '<small>Taps show what people did. What they expected comes from the recordings and the survey.</small>' : ''}</div></li>`).join('')}</ol>
+      </div></details>`;
+  }
+  function wireAbout(el){
+    const d = el.querySelector('#about'); if (!d) return;
+    d.addEventListener('toggle', () => D.store.set('tapstudy.aboutOpen', d.open ? '1' : '0'));
+    el.querySelectorAll('[data-goto]').forEach(b => b.onclick = () => document.getElementById(b.dataset.goto)?.scrollIntoView({behavior:'smooth', block:'start'}));
+  }
   const versionsShown = all => { const v = st.version === 'all' ? VERSIONS.filter(x => all.some(s => s.version === x)) : [st.version]; return v.length ? v : ['A']; };
   const areaLegend = () => Object.entries(AREAS).filter(([k]) => k !== 'otherstory').map(([k, a]) => `<span><i style="background:${a.color}"></i>${esc(a.label)}</span>`).join('');
 
@@ -76,6 +103,7 @@
     const legend = ['first','later','never','none'].map(k => `<span><i style="background:${OUT_COLOR[k]}"></i>${k === 'none' ? esc(OUTCOME[k]) : `<b>${c(k)}</b> ${esc(lower1(OUTCOME[k]))}`}</span>`).join('');
 
     el.innerHTML = `
+      ${about()}
       <section class="hero">
         <div class="eyebrow">${esc(scope)} · Finished = landed in the iHeart app</div>
         <h2>${head}</h2>
@@ -88,19 +116,19 @@
       ${compareSection(S)}
       ${section(1, 'Who finished on which try', 'The same numbers as the chart above, with the people in each group. A visit is each time the task page was on screen.',
         `<div class="grid g2">${panel('Finished on which try', 'Taps on the task page until they tapped “Play on iHeartRadio”.', funnel(St, 'try'))}
-        ${panel('Finished on which visit', 'How many times the task page had to come back before they found the link.', funnel(St, 'visit'))}</div>`)}
+        ${panel('Finished on which visit', 'How many times the task page had to come back before they found the link.', funnel(St, 'visit'))}</div>`, [1])}
       ${section(2, 'Where did they tap?', 'Each dot is one tap on the story, colored by what they tapped. Tapping the left third goes back a story; anywhere else moves to the next story.',
-        `<div class="panel" id="mapPanel"></div>`)}
-      ${section(3, 'Sticker card tapping behavior', 'In this setup the card is only an image: tapping it moves the story on, like any other wrong tap.',
-        `<div id="cardPanel"></div>`)}
+        `<div class="panel" id="mapPanel"></div>`, [1])}
+      ${section(3, 'Sticker card (the white box) tapping behavior', 'In this setup the card is only an image: tapping it moves the story on, like any other wrong tap.',
+        `<div id="cardPanel"></div>`, [2, 3])}
       ${section(4, 'How long did it take?', '',
-        panel('Time to finish, give up and first tap', 'Seconds from “Tap to start”. One dot per person.', `<div id="times"></div>`))}
+        panel('Time to finish, give up and first tap', 'Seconds from “Tap to start”. One dot per person.', `<div id="times"></div>`), [1])}
       ${section(5, 'Every participant', 'Signs of searching, one row per person. Click a row to see their taps.',
         `<div class="panel"><div class="tablewrap">${table(St)}</div></div>`)}
       ${section(6, 'After they landed in iHeart', 'The iHeart player is one-way: there’s no way back to Instagram.',
-        `<div class="panel">${after(St)}</div>`)}`;
+        `<div class="panel">${after(St)}</div>`, [3])}`;
     renderMap(St); renderCard(St); renderTimes(St);
-    D.wirePeople(el);
+    D.wirePeople(el); wireAbout(el);
     el.querySelectorAll('tr[data-row]').forEach(tr => { tr.onclick = () => D.openPerson(tr.dataset.row);
       tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); D.openPerson(tr.dataset.row); } }; });
   }
