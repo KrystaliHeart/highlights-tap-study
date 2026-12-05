@@ -3,6 +3,7 @@ Highlights share – tap study prototype + live results
 FILES
 - index.html ............ the final test, version A (realistic Instagram: left = previous story, right = next story)
 - results.html .......... live results dashboard for the final test (for you)
+- manage.html ........... remove / restore participants, clear all data (opened with Manage on the dashboard)
 - b.html, results-b.html  redirects so old Link B links keep working
 - archive/ .............. Link A, archived: link-a.html (taps other than the link do nothing) and results-a.html
 - dash.js, dash.css ...... dashboard code and styles
@@ -49,4 +50,7 @@ app_seek_forward/back (dragged the progress bar). The iHeart player is one-way: 
 
 DASHBOARD BUTTONS
 - Download CSV: one file for the selected group tab, one row per story tap, with each participant's summary (outcome, time, taps before) repeated on every row.
-- Clear data: starts the dashboard from zero; old data is kept in "archive" tabs in the Google Sheet.
+- Manage: opens manage.html, a list of every participant.
+  Remove: takes one participant off the dashboard (their rows move to "Removed taps" / "Removed events" in the Sheet;
+  people after them are renumbered). Restore puts them back. Clear all data (top of the page): starts from zero;
+  old data is kept in "archive" tabs in the Google Sheet.

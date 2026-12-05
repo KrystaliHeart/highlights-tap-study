@@ -70,11 +70,47 @@ function read_(name, cols) {
 function doGet(e) {
   const out = (obj) => ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
   if (!e.parameter || e.parameter.key !== DASHBOARD_KEY) return out({ error: 'wrong_key' });
-  if (e.parameter.action === 'clear') return out(clear_());
+  const a = e.parameter.action;
+  if (a === 'clear') return out(clear_());
+  if (a === 'removed') return out({ removed_taps: read_('Removed taps', TAP_COLS), removed_events: read_('Removed events', EVENT_COLS) });
+  if (a === 'remove' || a === 'restore') {
+    const ids = String(e.parameter.sessions || '').split(',').map(x => x.trim()).filter(x => /^[\w-]{1,40}$/.test(x));
+    if (!ids.length) return out({ error: 'no_sessions' });
+    return out(a === 'remove' ? move_(ids, '', 'Removed ') : move_(ids, 'Removed ', ''));
+  }
   return out({ taps: read_('Taps', TAP_COLS), events: read_('Events', EVENT_COLS), server_time: new Date().toISOString() });
 }
 
-// Called by the dashboard's "Clear data" button. Nothing is deleted: the current tabs are renamed
+// Called by "Remove" / "Restore" on the Manage page. Moves one participant's rows between
+// Taps / Events and "Removed taps" / "Removed events". Nothing is deleted.
+function move_(ids, fromPrefix, toPrefix) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet(), want = new Set(ids);
+    const res = { ok: true, moved_taps: 0, moved_events: 0 };
+    [['Taps', 'taps', TAP_COLS], ['Events', 'events', EVENT_COLS]].forEach(([base, key, cols]) => {
+      const from = fromPrefix ? fromPrefix + base.toLowerCase() : base;
+      const to = toPrefix ? toPrefix + base.toLowerCase() : base;
+      const src = ss.getSheetByName(from);
+      if (!src || src.getLastRow() < 2) return;
+      const n = src.getLastRow() - 1, range = src.getRange(2, 1, n, cols.length), vals = range.getValues();
+      const keep = [], moved = [];
+      vals.forEach(v => (want.has(String(v[0])) ? moved : keep).push(v));
+      if (!moved.length) return;
+      const dst = sheet_(to, cols);
+      dst.getRange(dst.getLastRow() + 1, 1, moved.length, cols.length).setValues(moved);
+      range.clearContent();
+      if (keep.length) src.getRange(2, 1, keep.length, cols.length).setValues(keep);
+      res['moved_' + key] = moved.length;
+    });
+    return res;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Called by "Clear all data" on the Manage page. Nothing is deleted: the current tabs are renamed
 // to "archive" tabs, and fresh Taps / Events tabs are created with the next tap.
 function clear_() {
   const lock = LockService.getScriptLock();
@@ -83,7 +119,7 @@ function clear_() {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'MMM d HH:mm:ss');
     let archived = 0;
-    ['Taps', 'Events'].forEach(name => {
+    ['Taps', 'Events', 'Removed taps', 'Removed events'].forEach(name => {
       const sh = ss.getSheetByName(name);
       if (sh) { sh.setName(name + ' archive ' + stamp); archived++; }
     });

@@ -61,7 +61,9 @@ prototype → Google Apps Script web app → Google Sheet "Highlights_Share_Tap 
   script only. **Never write the dashboard key into any file in this folder** (the folder can be public).
   The dashboards ask for it once in Settings and keep it in localStorage.
 - The script: `doPost` appends rows; `doGet?key=…` returns `{taps, events}`;
-  `doGet?key=…&action=clear` renames the tabs to "… archive <date>" (nothing is deleted).
+  `action=clear` renames the tabs (incl. Removed tabs) to "… archive <date>" (nothing is deleted);
+  `action=remove&sessions=CODE` / `action=restore&sessions=CODE` move one participant's rows between
+  Taps/Events and "Removed taps"/"Removed events"; `action=removed` returns `{removed_taps, removed_events}`.
 - **Sheet columns are fixed in the script.** Adding a new field means editing `TAP_COLS` /
   `EVENT_COLS` in the script *and* redeploying; otherwise new fields are silently dropped.
   Prefer encoding new information in existing fields or event `type` names when possible.
@@ -98,7 +100,10 @@ prototype → Google Apps Script web app → Google Sheet "Highlights_Share_Tap 
   task page is on screen (`segments` of kind `main`).
 - Layout (the UI says **Group** for version):
   - Header: title; on the right the test-session toggle, status, Settings, then **Download CSV** and
-    **Clear data** side by side.
+    **Manage** side by side. Manage opens `manage.html`: a table of all participants with **Remove** per
+    row (rows move to the Removed tabs; P numbers after them shift up), a "Removed participants" table
+    with **Restore**, and **Clear all data** at the top. Remove/Restore need the updated Apps Script; the
+    page shows a notice if the deployed script is older. With sample data it only changes the preview.
   - Under the header, a tab row: **All · Group A · Group B · Group C**.
   - Under each tab, a side list: **All** (the summary for that group) + **P1, P2…** (one participant).
   - URL hash keeps the state: `#v=A&p=P3`; old `#s=<session code>` links still work.

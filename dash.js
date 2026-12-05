@@ -182,18 +182,12 @@ window.Dash = (() => {
       <label class="toggle"><input type="checkbox" id="incTest"> Include my test sessions</label>
       <div class="status" id="status"><i></i><span>Connecting</span></div>
       <button class="btn" id="settingsBtn">Settings</button>
-      <div class="btnpair"><button class="btn" id="exportBtn">Download CSV</button><button class="btn" id="clearBtn">Clear data</button></div></div>
+      <div class="btnpair"><button class="btn" id="exportBtn">Download CSV</button><a class="btn" id="manageBtn" href="manage.html">Manage</a></div></div>
       <div class="gbar"><div class="wrap"><nav class="gtabs" id="verSeg" aria-label="Group">
         <button data-v="all">All</button>${VERSIONS.map(v => `<button data-v="${v}">Group ${v}</button>`).join('')}</nav></div></div>`;
     document.querySelector('main').insertAdjacentHTML('afterbegin',
       '<div class="banner" id="banner">You’re looking at <b>sample data</b>, not real participants. <button id="bannerBtn">Connect your Google Sheet</button> to see live results.</div>');
     document.body.insertAdjacentHTML('beforeend', `
-      <dialog id="clearDlg"><form method="dialog">
-        <h3>Clear all data?</h3>
-        <p>This clears every group (and the archived Link A data), and the dashboard starts again from zero at P1. Nothing is lost: the current data is moved to “archive” tabs in your Google Sheet, which you can delete there later.</p>
-        <p id="clearMsg" style="color:var(--first);display:none"></p>
-        <div class="row"><button class="btn" value="cancel">Cancel</button><button class="btn danger" id="clearGo" value="go">Clear data</button></div>
-      </form></dialog>
       <dialog id="settings"><form method="dialog">
         <h3>Connect your Google Sheet</h3>
         <p>Paste the web app URL from Apps Script and the dashboard key you set in the script. They’re saved in this browser only.</p>
@@ -224,17 +218,6 @@ window.Dash = (() => {
     inc.checked = store.get('tapstudy.incTest') === '1';
     inc.onchange = () => { store.set('tapstudy.incTest', inc.checked ? '1' : '0'); rerender(); };
 
-    const clearDlg = document.getElementById('clearDlg'), clearMsg = document.getElementById('clearMsg'), clearGo = document.getElementById('clearGo');
-    document.getElementById('clearBtn').onclick = () => { const c = cfg(); if (!c.url || !c.key) { openSettings(); return; }
-      clearMsg.style.display = 'none'; clearGo.disabled = false; clearGo.textContent = 'Clear data'; clearDlg.showModal(); };
-    clearGo.onclick = async ev => {
-      ev.preventDefault(); const c = cfg(); clearGo.disabled = true; clearGo.textContent = 'Clearing…';
-      try {
-        const r = await fetch(`${c.url}?key=${encodeURIComponent(c.key)}&action=clear&t=${Date.now()}`); const j = await r.json();
-        if (!j.cleared) throw new Error(j.error === 'wrong_key' ? 'Wrong dashboard key.' : 'The script didn’t confirm. Update the Apps Script code to the latest version.');
-        clearDlg.close(); state.person = null; state.lastSig = ''; state.data = {taps:[], events:[]}; rerender(); poll();
-      } catch (e) { clearMsg.textContent = 'Couldn’t clear: ' + e.message; clearMsg.style.display = 'block'; clearGo.disabled = false; clearGo.textContent = 'Try again'; }
-    };
     document.getElementById('exportBtn').onclick = exportCsv;
   }
 
@@ -361,5 +344,6 @@ window.Dash = (() => {
   }
 
   return {TARGET, VERSIONS, STORY_S, ENDCARD_FROM, LEFT_ZONE, CARD, AREAS, CARD_PARTS, OUTCOME, OUT_SHORT, OUT_COLOR, RESULT,
-    cat, name, esc, median, fmtS, ord, people, when, device, isDesktop, playerActions, sq, pid, vtag, state, start, rerender, openPerson, wirePeople, setHash};
+    cat, name, esc, median, fmtS, ord, people, when, device, isDesktop, playerActions, sq, pid, vtag, state, start, rerender, openPerson, wirePeople, setHash,
+    build, cfg, store, sampleData};
 })();

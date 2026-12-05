@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Manage data · Highlights share</title>
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="dash.css">
+</head>
+<body>
+<header class="bar"><div class="wrap">
+  <h1>Highlights share <span>· Manage data</span></h1>
+  <div class="status" id="status"><i></i><span>Connecting</span></div>
+  <a class="btn" href="results.html">← Back to dashboard</a>
+</div></header>
+
+<main class="wrap">
+  <div class="banner" id="banner">You’re looking at <b>sample data</b>. Removing here only changes this preview. To manage real data, open the <a href="results.html">dashboard</a> and connect your Google Sheet in Settings.</div>
+  <div class="notice" id="oldScript" hidden>
+    <b>Remove and Restore need the updated Apps Script.</b> In your Google Sheet: Extensions › Apps Script, paste the new
+    <code>google-apps-script.gs</code> (keep your own DASHBOARD_KEY line), then Deploy › Manage deployments › pencil › Version: New version › Deploy.
+  </div>
+
+  <div class="mhead">
+    <div>
+      <h2>Manage participant data</h2>
+      <p>Remove a participant to take them off the dashboard (for example a broken or duplicate session). Their data moves to the “Removed” tabs in your Google Sheet, so you can restore it below.</p>
+    </div>
+    <div class="acts">
+      <label class="toggle"><input type="checkbox" id="incTest"> Show my test sessions</label>
+      <button class="btn danger" id="clearBtn">Clear all data</button>
+    </div>
+  </div>
+
+  <section class="panel">
+    <h3 id="liveTitle">Participants on the dashboard</h3>
+    <p class="sub">Numbered in the order they opened the link. Removing someone renumbers the people after them.</p>
+    <div class="tscroll" id="liveTable"></div>
+  </section>
+
+  <section class="panel">
+    <h3 id="goneTitle">Removed participants</h3>
+    <p class="sub">Not shown on the dashboard. Restore puts them back in their original place.</p>
+    <div class="tscroll" id="goneTable"></div>
+  </section>
+</main>
+
+<dialog id="rmDlg"><form method="dialog">
+  <h3 id="rmTitle">Remove participant?</h3>
+  <p id="rmText"></p>
+  <p id="rmMsg" style="color:var(--danger);display:none"></p>
+  <div class="row"><button class="btn" value="cancel">Cancel</button><button class="btn danger" id="rmGo" value="go">Remove</button></div>
+</form></dialog>
+
+<dialog id="clearDlg"><form method="dialog">
+  <h3>Clear all data?</h3>
+  <p>This removes every participant in every group, including removed ones and the archived Link A data. The dashboard starts again from zero at P1. Nothing is lost: the data is moved to “archive” tabs in your Google Sheet, which you can delete there later.</p>
+  <p id="clearMsg" style="color:var(--danger);display:none"></p>
+  <div class="row"><button class="btn" value="cancel">Cancel</button><button class="btn danger" id="clearGo" value="go">Clear all data</button></div>
+</form></dialog>
+
+<div class="toast" id="toast"></div>
+
+<script src="dash.js"></script>
+<script>
+(() => {
+  const D = Dash, {esc, when, device, OUTCOME, OUT_COLOR} = D, st = D.state;
+  const $ = id => document.getElementById(id);
+  let removed = {taps:[], events:[]}, canRemove = true, lastSig = '';
+
+  // ---------- Data ----------
+  const api = async (params) => {
+    const c = D.cfg();
+    const r = await fetch(`${c.url}?key=${encodeURIComponent(c.key)}${params}&t=${Date.now()}`);
+    const j = await r.json();
+    if (j.error === 'wrong_key') throw new Error('Wrong dashboard key. Fix it in Settings on the dashboard.');
+    if (j.error) throw new Error(j.error);
+    return j;
+  };
+  const setStatus = (kind, text) => { $('status').className = 'status ' + kind; $('status').querySelector('span').textContent = text; };
+
+  async function load(){
+    const c = D.cfg();
+    if (!c.url || !c.key) {
+      if (!st.sample) { st.data = D.sampleData(); st.sample = true; render(); }
+      $('banner').classList.add('show'); setStatus('', 'Sample data'); return;
+    }
+    try {
+      const [j, g] = await Promise.all([api(''), api('&action=removed')]);
+      st.sample = false; $('banner').classList.remove('show');
+      canRemove = Array.isArray(g.removed_events); $('oldScript').hidden = canRemove;
+      const sig = [j.taps, j.events, g.removed_taps, g.removed_events].map(x => (x || []).length).join(':');
+      st.data = {taps:j.taps || [], events:j.events || []};
+      removed = {taps:g.removed_taps || [], events:g.removed_events || []};
+      if (sig !== lastSig) { lastSig = sig; render(); }
+      setStatus('live', 'Live');
+    } catch (e) { setStatus('err', e.message.startsWith('Wrong') ? 'Wrong dashboard key' : 'Can’t reach the Sheet'); }
+  }
+
+  // Removed sessions, summarised from the "Removed" tabs
+  function removedList(){
+    const by = new Map();
+    const get = id => { if (!by.has(id)) by.set(id, {id, taps:0, opened:null, ua:'', debug:false}); return by.get(id); };
+    removed.events.forEach(e => { if (!e.session) return; const s = get(String(e.session));
+      if ((e.type === 'page_open' || (e.type === 'story_start' && !s.opened)) && e.received_at) s.opened = e.received_at;
+      if (e.user_agent) s.ua = e.user_agent; if (String(e.debug) === 'true') s.debug = true; });
+    removed.taps.forEach(t => { if (t.session) get(String(t.session)).taps++; });
+    return [...by.values()].map(s => ({...s, version:groupOf(s.id)})).sort((a, b) => String(a.opened || '').localeCompare(String(b.opened || '')));
+  }
+  const groupOf = id => { const m = /^V([ABC])-/.exec(id); return m ? m[1] : /^HB-/.test(id) ? 'A' : '–'; };
+
+  // ---------- Render ----------
+  function render(){
+    const inc = $('incTest').checked;
+    const S = D.build(inc).sort((a, b) => a.n - b.n);
+    const R = removedList().filter(s => inc || !s.debug);
+    $('liveTitle').textContent = `Participants on the dashboard (${S.length})`;
+    $('goneTitle').textContent = `Removed participants (${R.length})`;
+    $('liveTable').innerHTML = !S.length ? '<div class="empty">No participants yet.</div>' :
+      `<table class="mtable"><thead><tr><th>Participant</th><th>Group</th><th>Session code</th><th>Opened the link</th><th>Device</th><th>Outcome</th><th>Story taps</th><th></th></tr></thead><tbody>
+      ${S.map(s => `<tr><td><b>${esc(s.p)}</b>${s.debug ? '<span class="tag">test</span>' : ''}</td><td>Group ${esc(s.version)}</td><td><code>${esc(s.id)}</code></td>
+        <td>${when(s.opened)}</td><td>${device(s.ua)}</td>
+        <td><span class="odot" style="background:${OUT_COLOR[s.outcome]}"></span>${esc(OUTCOME[s.outcome])}</td><td>${s.taps.length}</td>
+        <td><button class="btn small ghost" data-rm="${esc(s.id)}" data-p="${esc(s.p)}" ${canRemove ? '' : 'disabled title="Update the Apps Script first"'}>Remove</button></td></tr>`).join('')}</tbody></table>`;
+    $('goneTable').innerHTML = !R.length ? '<div class="empty">Nobody has been removed.</div>' :
+      `<table class="mtable"><thead><tr><th>Session code</th><th>Group</th><th>Opened the link</th><th>Device</th><th>Story taps</th><th></th></tr></thead><tbody>
+      ${R.map(s => `<tr><td><code>${esc(s.id)}</code>${s.debug ? '<span class="tag">test</span>' : ''}</td><td>Group ${esc(s.version)}</td><td>${when(s.opened)}</td><td>${device(s.ua)}</td><td>${s.taps}</td>
+        <td><button class="btn small" data-restore="${esc(s.id)}">Restore</button></td></tr>`).join('')}</tbody></table>`;
+    document.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => askRemove(b.dataset.rm, b.dataset.p));
+    document.querySelectorAll('[data-restore]').forEach(b => b.onclick = () => restore(b.dataset.restore, b));
+  }
+
+  function toast(text){ const t = $('toast'); t.textContent = text; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
+
+  // Sample mode: move rows in memory only
+  function moveLocal(id, toRemoved){
+    const [from, to] = toRemoved ? [st.data, removed] : [removed, st.data];
+    ['taps', 'events'].forEach(k => { to[k].push(...from[k].filter(r => r.session === id)); from[k] = from[k].filter(r => r.session !== id); });
+  }
+
+  // ---------- Remove ----------
+  let rmId = null;
+  function askRemove(id, p){
+    rmId = id;
+    $('rmTitle').textContent = `Remove ${p}?`;
+    $('rmText').innerHTML = `<b>${esc(p)}</b> (session <code>${esc(id)}</code>) will disappear from the dashboard, and the participants after them move up one number. Their taps and events move to the “Removed taps” and “Removed events” tabs in your Google Sheet. You can restore them on this page.`;
+    $('rmMsg').style.display = 'none'; $('rmGo').disabled = false; $('rmGo').textContent = 'Remove';
+    $('rmDlg').showModal();
+  }
+  $('rmGo').onclick = async ev => {
+    ev.preventDefault(); $('rmGo').disabled = true; $('rmGo').textContent = 'Removing…';
+    try {
+      if (st.sample) moveLocal(rmId, true);
+      else { const j = await api(`&action=remove&sessions=${encodeURIComponent(rmId)}`); if (!j.ok) throw new Error('The script didn’t confirm. Update the Apps Script.'); }
+      $('rmDlg').close(); toast(`Removed ${rmId}`); lastSig = ''; st.sample ? render() : await load();
+    } catch (e) { $('rmMsg').textContent = 'Couldn’t remove: ' + e.message; $('rmMsg').style.display = 'block'; $('rmGo').disabled = false; $('rmGo').textContent = 'Try again'; }
+  };
+
+  async function restore(id, btn){
+    btn.disabled = true; btn.textContent = 'Restoring…';
+    try {
+      if (st.sample) moveLocal(id, false);
+      else { const j = await api(`&action=restore&sessions=${encodeURIComponent(id)}`); if (!j.ok) throw new Error('The script didn’t confirm.'); }
+      toast(`Restored ${id}`); lastSig = ''; st.sample ? render() : await load();
+    } catch (e) { btn.disabled = false; btn.textContent = 'Restore'; toast('Couldn’t restore: ' + e.message); }
+  }
+
+  // ---------- Clear all ----------
+  $('clearBtn').onclick = () => { $('clearMsg').style.display = 'none'; $('clearGo').disabled = false; $('clearGo').textContent = 'Clear all data'; $('clearDlg').showModal(); };
+  $('clearGo').onclick = async ev => {
+    ev.preventDefault(); $('clearGo').disabled = true; $('clearGo').textContent = 'Clearing…';
+    try {
+      if (st.sample) { st.data = {taps:[], events:[]}; removed = {taps:[], events:[]}; }
+      else { const j = await api('&action=clear'); if (!j.cleared) throw new Error('The script didn’t confirm. Update the Apps Script.'); }
+      $('clearDlg').close(); toast('All data cleared'); lastSig = ''; st.sample ? render() : await load();
+    } catch (e) { $('clearMsg').textContent = 'Couldn’t clear: ' + e.message; $('clearMsg').style.display = 'block'; $('clearGo').disabled = false; $('clearGo').textContent = 'Try again'; }
+  };
+
+  const inc = $('incTest');
+  inc.checked = D.store.get('tapstudy.incTest') === '1';
+  inc.onchange = () => { D.store.set('tapstudy.incTest', inc.checked ? '1' : '0'); render(); };
+  load(); setInterval(() => { if (!document.querySelector('dialog[open]')) load(); }, 10000);
+})();
+</script>
+</body>
+</html>
