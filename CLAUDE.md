@@ -128,9 +128,11 @@ prototype → Google Apps Script web app → Google Sheet "Highlights_Share_Tap 
 - The archived Link A dashboard (`archive/results-a.html`) uses frozen copies `archive/dash.js` and
   `archive/dash.css`; it's not linked from the main dashboard.
 - Both show clearly labeled sample data until Settings has the URL and key. Keep that behavior.
-- No build step and no external JS libraries; plain HTML/CSS/JS, Inter from Google Fonts.
-  Visual language: cool gray paper `#f3f4f6`, white panels, colors defined as CSS variables at the top
-  of `dash.css`. **Outcome colors (user's choice): green `--first` = finished on the 1st try, orange
+- No build step and no external JS libraries; plain HTML/CSS/JS, Geist + Geist Mono from Google Fonts.
+  Visual language (Vercel / Linear-like, minimal): near-white paper `#fafafa`, white panels with 1px hairlines,
+  no shadows, radius 6px controls / 10px panels, one neutral gray family, one segmented-control style,
+  stat strips (one container split by hairlines) instead of separate cards, neutral gray bars behind list
+  labels, colors defined as CSS variables at the top of `dash.css`. **Outcome colors (user's choice): green `--first` = finished on the 1st try, orange
   `--later` = finished after more tries, gray `--never` = didn't finish**; solid, never faded (faded
   colors read as invalid data). **Groups A/B/C are not color-coded** (one neutral tag), to keep the
   number of color codes down. iHeart red stays only for the "Play on iHeartRadio" link in tap maps.

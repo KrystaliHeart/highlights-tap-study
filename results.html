@@ -8,7 +8,7 @@
 <script src="config.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="dash.css">
 </head>
 <body>
@@ -31,7 +31,7 @@
   const of = (k, n) => `<b>${k} of ${n}</b>`;
   const lower1 = s => s.charAt(0).toLowerCase() + s.slice(1);
   const panel = (title, sub, body, cls = '') => `<div class="panel ${cls}"><h3>${title}</h3>${sub ? `<p class="sub">${sub}</p>` : ''}${body}</div>`;
-  const section = (num, title, sub, body) => `<section class="rq"><div class="rqhead">${num ? `<span class="num">${num}</span>` : ''}<h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}</div>${body}</section>`;
+  const section = (num, title, sub, body) => `<section class="rq"><div class="rqhead">${num ? `<span class="num">${String(num).padStart(2, '0')}</span>` : ''}<div><h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}</div></div>${body}</section>`;
   const versionsShown = all => { const v = st.version === 'all' ? VERSIONS.filter(x => all.some(s => s.version === x)) : [st.version]; return v.length ? v : ['A']; };
   const areaLegend = () => Object.entries(AREAS).filter(([k]) => k !== 'otherstory').map(([k, a]) => `<span><i style="background:${a.color}"></i>${esc(a.label)}</span>`).join('');
 
@@ -61,12 +61,12 @@
     const scope = st.version === 'all' ? 'All groups' : 'Group ' + st.version;
     const F = St.filter(s => s.done), avg = F.length ? F.reduce((a, s) => a + (s.doneTry || 1), 0) / F.length : null;
     const head = !n ? 'Waiting for the first participant' : `<b>${F.length} of ${n}</b> ${n === 1 ? 'person' : 'people'} finished the task.`;
-    const outList = !n ? '' : `<ul class="outlist">
-        <li class="hl"><i style="background:var(--first)"></i><span><b>${c('first')}</b> finished on the 1st try</span><small>tapped “Play on iHeartRadio” right away: the result we hope for</small></li>
-        <li><i style="background:var(--later)"></i><span><b>${c('later')}</b> finished after more than one try</span></li>
-        <li><i style="background:var(--never)"></i><span><b>${c('never')}</b> didn’t finish the task</span></li>
-        <li class="avg"><span>Average tries to finish: <b>${avg == null ? '–' : (Math.round(avg * 10) / 10)}</b></span><small>among the ${F.length} who finished</small></li></ul>
-      <p class="note">Finished = tapped “Play on iHeartRadio” and landed in the iHeart app. A try = one tap on the task page (the HelloTester story with the sticker card).</p>`;
+    const pc = k => n ? Math.round(100 * c(k) / n) + '%' : '';
+    const stats = !n ? '' : `<div class="stats">
+        <div class="stat hl"><span class="sk"><i style="background:var(--first)"></i>Finished on the 1st try</span><b>${c('first')}<em>${pc('first')}</em></b><small>Tapped “Play on iHeartRadio” right away: the result we hope for</small></div>
+        <div class="stat"><span class="sk"><i style="background:var(--later)"></i>Finished after more tries</span><b>${c('later')}<em>${pc('later')}</em></b><small>Found the link after a wrong tap</small></div>
+        <div class="stat"><span class="sk"><i style="background:var(--never)"></i>Didn’t finish</span><b>${c('never')}<em>${pc('never')}</em></b><small>Never tapped the link</small></div>
+        <div class="stat"><span class="sk">Average tries to finish</span><b>${avg == null ? '–' : (Math.round(avg * 10) / 10)}</b><small>Among the ${F.length} who finished</small></div></div>`;
     const rows = versionsShown(all).map(v => {
       const V = S.filter(s => s.version === v), started = V.filter(s => s.started).length;
       return `<div class="vrow"><div class="vlab"><span class="vtag v${v}">${v}</span>Group ${v}</div>
@@ -77,9 +77,11 @@
 
     el.innerHTML = `
       <section class="hero">
-        <div class="eyebrow">${esc(scope)} · finished = landed in the iHeart app</div>
-        <div class="herogrid"><div><h2>${head}</h2>${outList}</div>${n ? `<div class="panel histo"><h3>Tries until they found the link</h3><p class="sub">Number of people. Dashed line = average for those who finished.</p>${histogram(St, avg)}</div>` : ''}</div>
-        <div class="ccard here">${rows}<div class="counts">${legend}</div></div>
+        <div class="eyebrow">${esc(scope)} · Finished = landed in the iHeart app</div>
+        <h2>${head}</h2>
+        ${n ? `<div class="panel kpi">${stats}<div class="kchart"><div class="khead"><h3>Tries until they found the link</h3><span class="sub">Number of people · dashed line = average for those who finished</span></div>${histogram(St, avg)}</div></div>
+        <p class="note">Finished = tapped “Play on iHeartRadio” and landed in the iHeart app. A try = one tap on the task page (the HelloTester story with the sticker card).</p>` : ''}
+        <div class="panel groups">${rows}<div class="counts">${legend}</div></div>
         <p class="smalln">One square per participant, numbered in the order they opened the link. Click a square to see that person’s taps. With ${TARGET} people per group, one person is about ${Math.round(100 / TARGET)}%, so read differences of 1–2 people as noise and check the recordings for the why.</p>
       </section>
       <ul class="findings">${findings(St)}</ul>
@@ -108,19 +110,19 @@
     const B = [['1st', s => s.done && (s.doneTry || 1) === 1, 'var(--first)'], ['2nd', s => s.done && s.doneTry === 2, 'var(--later)'],
       ['3rd', s => s.done && s.doneTry === 3, 'var(--later)'], ['4th+', s => s.done && s.doneTry >= 4, 'var(--later)'], ['Didn’t finish', s => !s.done, 'var(--never)']];
     const G = B.map(([l, f, col]) => ({l, col, P:St.filter(f)})), max = Math.max(1, ...G.map(g => g.P.length));
-    const W = 420, H = 210, top = 22, bottom = 40, left = 8, bw = 56, gap = (W - left * 2 - bw * 5) / 4;
+    const W = 1000, H = 200, top = 24, bottom = 40, left = 40, bw = 104, gap = (W - left * 2 - bw * 5) / 4;
     const cx = i => left + i * (bw + gap) + bw / 2, y = v => top + (H - top - bottom) * (1 - v / max);
     let svg = `<line x1="0" y1="${H - bottom}" x2="${W}" y2="${H - bottom}" stroke="var(--rule)"/>`;
     G.forEach((g, i) => {
       const h = (H - top - bottom) * g.P.length / max;
       svg += `<g><title>${esc(g.l === 'Didn’t finish' ? 'Didn’t finish' : 'Finished on the ' + g.l + ' try')}: ${g.P.map(s => s.p).join(', ') || 'nobody'}</title>
-        <rect x="${cx(i) - bw / 2}" y="${y(g.P.length)}" width="${bw}" height="${Math.max(h, g.P.length ? 0 : 0)}" rx="6" fill="${g.col}"/></g>
-        <text x="${cx(i)}" y="${y(g.P.length) - 6}" font-size="14" font-weight="700" fill="var(--ink)" text-anchor="middle">${g.P.length}</text>
+        <rect x="${cx(i) - bw / 2}" y="${y(g.P.length)}" width="${bw}" height="${Math.max(h, g.P.length ? 0 : 0)}" rx="3" fill="${g.col}"/></g>
+        <text x="${cx(i)}" y="${y(g.P.length) - 6}" font-size="13" font-weight="600" fill="var(--ink)" text-anchor="middle">${g.P.length}</text>
         <text x="${cx(i)}" y="${H - bottom + 17}" font-size="12" fill="var(--muted)" text-anchor="middle">${esc(g.l)}</text>`;
     });
-    svg += `<text x="${(cx(0) + cx(3)) / 2}" y="${H - 6}" font-size="11" fill="var(--faint)" text-anchor="middle">finished on the … try</text>`;
+    svg += `<text x="${(cx(0) + cx(3)) / 2}" y="${H - 6}" font-size="11" fill="var(--faint)" text-anchor="middle">Finished on the … try</text>`;
     if (avg != null) { const a = Math.min(4, avg), i = Math.floor(a) - 1, xa = i >= 3 ? cx(3) : cx(i) + (cx(i + 1) - cx(i)) * (a - 1 - i);
-      svg += `<line x1="${xa}" y1="${top - 8}" x2="${xa}" y2="${H - bottom}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 3"/><text x="${xa + 5}" y="${top}" font-size="11.5" font-weight="600" fill="var(--ink)">avg ${Math.round(avg * 10) / 10}</text>`; }
+      svg += `<line x1="${xa}" y1="${top - 8}" x2="${xa}" y2="${H - bottom}" stroke="var(--ink)" stroke-width="1" stroke-dasharray="3 3"/><text x="${xa + 6}" y="${top - 2}" font-size="11.5" font-weight="500" fill="var(--ink)">avg ${Math.round(avg * 10) / 10}</text>`; }
     return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Tries until they found the link">${svg}</svg>`;
   }
 
@@ -215,7 +217,7 @@
     if (mode === 'heat') g += `<g filter="url(#${id}b)">${pts.map(({t}) => `<circle cx="${t.x}" cy="${t.y}" r="9" fill="#c6002b" fill-opacity=".32"/>`).join('')}</g>` +
       pts.map(({s, t}) => `<circle cx="${t.x}" cy="${t.y}" r="1.8" fill="#15171c"><title>${esc(s.p)} · ${esc(CARD_PARTS[t.part || ''] || t.part)}</title></circle>`).join('');
     else g += pts.map(({s, t}) => `<g data-p="${esc(s.p)}" style="cursor:pointer"><circle cx="${t.x}" cy="${t.y}" r="5.2" fill="var(--sticker)" stroke="#fff" stroke-width="1"/><text x="${t.x}" y="${t.y + 1.8}" font-size="5" font-weight="700" fill="#fff" text-anchor="middle">${esc(numbered ? t.try : s.p.slice(1))}</text><title>${esc(s.p)} · try ${t.try} · ${esc(CARD_PARTS[t.part || ''] || t.part)}</title></g>`).join('');
-    return `<svg class="cardsvg" viewBox="${vb}" style="background:#eef0f3" role="img" aria-label="Taps on the sticker card">${g}</svg>`;
+    return `<svg class="cardsvg" viewBox="${vb}" style="background:#f4f4f5" role="img" aria-label="Taps on the sticker card">${g}</svg>`;
   }
   function renderCard(St){
     const el = document.getElementById('cardPanel'), n = St.length;
@@ -224,7 +226,7 @@
     const T = St.filter(s => s.cardTaps.length), rep = St.filter(s => s.cardRepeat);
     const first = St.filter(s => s.firstTry && s.firstTry.element === 'sticker-card');
     const bars = (rows, color) => { const m = Math.max(1, ...rows.map(r => r[1]));
-      return rows.length ? rows.map(([k, v, sub]) => `<div class="hbar"><span>${esc(k)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><i style="width:${70 * v / m}%;background:${color}"></i><b>${v}</b></div>`).join('') : '<div class="empty">No card taps yet.</div>'; };
+      return rows.length ? rows.map(([k, v, sub]) => `<div class="hbar"><i style="width:${100 * v / m}%"></i><span>${esc(k)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><b>${v}</b></div>`).join('') : '<div class="empty">No card taps yet.</div>'; };
     // Which part
     const parts = {}; pts.forEach(({t}) => { const k = t.part || ''; parts[k] = (parts[k] || 0) + 1; });
     // What the tap did
@@ -241,7 +243,7 @@
         <div class="tile"><small>Tapped it again</small><b>${rep.length} of ${T.length}</b><span>after the card had already sent them away</span></div>
         <div class="tile"><small>Card taps in all</small><b>${pts.length}</b><span>${T.length ? `${avgTaps} per person who tapped it` : ''}</span></div>
       </div>
-      <div class="panel"><div class="ctrls"><h3 style="margin-right:auto">Where on the card they tapped</h3><div class="seg">${[['heat','Heat map'],['dots','Dots (participant number)']].map(([k, l]) => `<button data-cv="${k}" aria-pressed="${ui.cardView === k}">${l}</button>`).join('')}</div></div>
+      <div class="panel"><div class="ctrls"><h3 style="margin-right:auto">Where on the card they tapped</h3><div class="seg">${[['heat','Heat map'],['dots','Participant dots']].map(([k, l]) => `<button data-cv="${k}" aria-pressed="${ui.cardView === k}">${l}</button>`).join('')}</div></div>
         ${cardSvg(pts, ui.cardView, false)}
         <div class="grid g3 cardstats">
           <div><div class="lbl">Which part of the card</div>${bars(Object.entries(parts).sort((a, b) => b[1] - a[1]).map(([k, v]) => [CARD_PARTS[k] || k, v]), 'var(--sticker)')}</div>
@@ -343,7 +345,7 @@
       ['Median time before the first tap', S => fmtS(median(S.map(s => s.firstDelay)))],
     ];
     return section('', 'Groups side by side', 'Only the sticker card design differs between groups. Pick a group tab at the top to see its details.',
-      `<div class="panel"><div class="tablewrap"><table class="cmp"><thead><tr><th></th>${V.map(v => `<th><span class="vtag v${v}">${v}</span> Group ${v}</th>`).join('')}</tr></thead>
+      `<div class="panel"><div class="tablewrap"><table class="cmp"><thead><tr><th></th>${V.map(v => `<th>Group ${v}</th>`).join('')}</tr></thead>
         <tbody>${rows.map(([lab, f]) => `<tr><td>${esc(lab)}</td>${V.map(v => `<td>${f(G[v])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`);
   }
 
