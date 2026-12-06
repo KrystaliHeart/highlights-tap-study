@@ -39,7 +39,7 @@
     {q:'What do viewers expect the white box to do, and what in the design shapes that expectation?', secs:[3], why:true},
     {q:'How well do the link destination and the white box match what viewers expect and need to understand the post?', secs:[6, 3], why:true},
   ];
-  const SEC_NAME = {1:'Who finished on which try', 2:'Where did they tap?', 3:'Sticker card (the white box)', 4:'How long did it take?', 6:'After they landed in iHeart'};
+  const SEC_NAME = {1:'Where did they tap?', 2:'Who finished on which try', 3:'Sticker card (the white box)', 4:'How long did it take?', 6:'After they landed in iHeart'};
   function about(){
     return `<dialog class="aboutdlg" id="aboutDlg" aria-labelledby="aboutTitle">
       <div class="aboutdlghead"><div><h3 id="aboutTitle">About this study</h3><small>Purpose and research questions</small></div>
@@ -123,11 +123,11 @@
       </section>
       <ul class="findings">${findings(St)}</ul>
       ${compareSection(S)}
-      ${section(1, 'Who finished on which try', 'The same numbers as the chart above, with the people in each group. A visit is each time the task page was on screen.',
+      ${section(1, 'Where did they tap?', 'Each dot is one tap on the story, colored by what they tapped. Tapping the left third goes back a story; anywhere else moves to the next story.',
+        `<div class="panel" id="mapPanel"></div>`, [1])}
+      ${section(2, 'Who finished on which try', 'The same numbers as the chart above, with the people in each group. A visit is each time the task page was on screen.',
         `<div class="grid g2">${panel('Finished on which try', 'Taps on the task page until they tapped “Play on iHeartRadio”.', funnel(St, 'try'))}
         ${panel('Finished on which visit', 'How many times the task page had to come back before they found the link.', funnel(St, 'visit'))}</div>`, [1])}
-      ${section(2, 'Where did they tap?', 'Each dot is one tap on the story, colored by what they tapped. Tapping the left third goes back a story; anywhere else moves to the next story.',
-        `<div class="panel" id="mapPanel"></div>`, [1])}
       ${section(3, 'Sticker card (the white box) tapping behavior', 'In this setup the card is only an image: tapping it moves the story on, like any other wrong tap.',
         `<div id="cardPanel"></div>`, [2, 3])}
       ${section(4, 'How long did it take?', '',
