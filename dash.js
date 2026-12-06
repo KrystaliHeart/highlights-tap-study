@@ -195,7 +195,7 @@ window.Dash = (() => {
         <h3>Connect your Google Sheet</h3>
         <p>Paste the web app URL from Apps Script and the dashboard key you set in the script. They’re saved in this browser only.</p>
         <label for="urlIn">Web app URL</label><input id="urlIn" placeholder="https://script.google.com/macros/s/…/exec">
-        <label for="keyIn">Dashboard key</label><input id="keyIn" type="password" placeholder="The DASHBOARD_KEY from the script">
+        <label for="keyIn">Dashboard key</label><input id="keyIn" type="password" autocomplete="new-password" spellcheck="false" placeholder="The DASHBOARD_KEY from the script">
         <div class="row"><button class="btn" value="cancel">Cancel</button><button class="btn primary" value="save">Save and connect</button></div>
       </form></dialog>`);
   }
