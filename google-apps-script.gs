@@ -3,7 +3,8 @@
  *
  * Setup (once):
  * 1. Create a new Google Sheet. Extensions > Apps Script. Delete the sample code and paste this file.
- * 2. Change DASHBOARD_KEY below to your own password (letters and numbers).
+ * 2. Change DASHBOARD_KEY below to your own password (letters and numbers), and MANAGE_PASSCODE to the
+ *    passcode for the Manage page. Set both here in Apps Script only: never in the study folder (it's public).
  * 3. Deploy > New deployment > type "Web app".
  *    Execute as: Me.  Who has access: Anyone.  Click Deploy and approve the permissions.
  * 4. Copy the Web app URL (ends in /exec) into config.js in the study folder.
@@ -13,6 +14,9 @@
  */
 
 const DASHBOARD_KEY = 'change-me';
+// Passcode for the dashboard's Manage page (remove / restore participants, clear all data).
+// While it is 'change-me', the Manage page stays locked and nothing can be changed.
+const MANAGE_PASSCODE = 'change-me';
 
 const TAP_COLS = ['session', 'seq', 'screen', 'element', 'part', 'x', 'y', 't_ms', 'video_time',
   'story_loop', 'pointer', 'press_ms', 'long_press', 'received_at'];
@@ -71,6 +75,12 @@ function doGet(e) {
   const out = (obj) => ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
   if (!e.parameter || e.parameter.key !== DASHBOARD_KEY) return out({ error: 'wrong_key' });
   const a = e.parameter.action;
+  // Manage page: every change needs the passcode too, not only the dashboard key
+  if (['check_pass', 'clear', 'remove', 'restore'].includes(a)) {
+    if (MANAGE_PASSCODE === 'change-me') return out({ error: 'passcode_not_set' });
+    if (e.parameter.pass !== MANAGE_PASSCODE) return out({ error: 'wrong_passcode' });
+  }
+  if (a === 'check_pass') return out({ ok: true });
   if (a === 'clear') return out(clear_());
   if (a === 'removed') return out({ removed_taps: read_('Removed taps', TAP_COLS), removed_events: read_('Removed events', EVENT_COLS) });
   if (a === 'remove' || a === 'restore') {

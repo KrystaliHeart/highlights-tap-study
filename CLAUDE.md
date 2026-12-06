@@ -60,6 +60,12 @@ prototype → Google Apps Script web app → Google Sheet "Highlights_Share_Tap 
 - `google-apps-script.gs` is the script source. The real dashboard key is set in the deployed
   script only. **Never write the dashboard key into any file in this folder** (the folder can be public).
   The dashboards ask for it once in Settings and keep it in localStorage.
+- **Manage passcode:** `MANAGE_PASSCODE` in the script (placeholder `'change-me'` in the repo; the real one
+  is set only in the deployed script, **never written into any file here**, same rule as the dashboard key).
+  `action=check_pass|clear|remove|restore` need `&pass=` to match; while it's `'change-me'` they return
+  `passcode_not_set`. manage.html shows a passcode screen first (checked via `check_pass`), keeps the passcode
+  in sessionStorage for that tab only, has a Lock button, and relocks on `wrong_passcode`. Without a connected
+  Sheet it offers "preview with sample data" (no changes possible).
 - The script: `doPost` appends rows; `doGet?key=…` returns `{taps, events}`;
   `action=clear` renames the tabs (incl. Removed tabs) to "… archive <date>" (nothing is deleted);
   `action=remove&sessions=CODE` / `action=restore&sessions=CODE` move one participant's rows between

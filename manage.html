@@ -14,15 +14,31 @@
 <body>
 <header class="bar"><div class="wrap">
   <h1><img class="brand" src="assets/iheart-logo.svg" alt="iHeart" width="64" height="15"><i class="brandsep" aria-hidden="true"></i>Highlights share <span>· Manage data</span></h1>
-  <div class="status" id="status"><i></i><span>Connecting</span></div>
-  <a class="btn" href="results.html">← Back to dashboard</a>
+  <div class="status" id="status"><i></i><span>Locked</span></div>
+  <button class="navlink" id="lockBtn" hidden>Lock</button>
+  <a class="navlink" href="results.html">← Back to dashboard</a>
 </div></header>
 
 <main class="wrap">
+  <!-- Passcode screen: the passcode is checked by the Google Apps Script, never stored in this (public) folder -->
+  <section class="gate" id="gate">
+    <form class="gatecard" id="gateForm" autocomplete="off">
+      <h2>Manage data is locked</h2>
+      <p>Enter the Manage passcode to view and change participant data.</p>
+      <label for="passIn">Passcode</label>
+      <input id="passIn" type="password" required autofocus>
+      <p class="gatemsg" id="gateMsg" hidden></p>
+      <button class="btn primary" id="gateGo" type="submit">Unlock</button>
+      <p class="gatenote" id="gateSample" hidden>No Google Sheet is connected in this browser, so the passcode can’t be checked yet.
+        Connect it in Settings on the <a href="results.html">dashboard</a>, or <button type="button" class="linkbtn" id="previewBtn">preview with sample data</button>.</p>
+    </form>
+  </section>
+
+  <div id="managed" hidden>
   <div class="banner" id="banner">You’re looking at <b>sample data</b>. Removing here only changes this preview. To manage real data, open the <a href="results.html">dashboard</a> and connect your Google Sheet in Settings.</div>
   <div class="notice" id="oldScript" hidden>
     <b>Remove and Restore need the updated Apps Script.</b> In your Google Sheet: Extensions › Apps Script, paste the new
-    <code>google-apps-script.gs</code> (keep your own DASHBOARD_KEY line), then Deploy › Manage deployments › pencil › Version: New version › Deploy.
+    <code>google-apps-script.gs</code> (keep your own DASHBOARD_KEY and MANAGE_PASSCODE lines), then Deploy › Manage deployments › pencil › Version: New version › Deploy.
   </div>
 
   <div class="mhead">
@@ -47,6 +63,7 @@
     <p class="sub">Not shown on the dashboard. Restore puts them back in their original place.</p>
     <div class="tscroll" id="goneTable"></div>
   </section>
+  </div>
 </main>
 
 <dialog id="rmDlg"><form method="dialog">
@@ -75,11 +92,16 @@
   const keep = s => kind === 'all' || (kind === 'pilot' ? s.debug : !s.debug);
 
   // ---------- Data ----------
-  const api = async (params) => {
+  const PASS_KEY = 'tapstudy.managePass';   // kept for this browser tab session only
+  const pass = { get: () => { try { return sessionStorage.getItem(PASS_KEY) || ''; } catch (e) { return ''; } },
+                 set: v => { try { v ? sessionStorage.setItem(PASS_KEY, v) : sessionStorage.removeItem(PASS_KEY); } catch (e) {} } };
+  const PASS_ERR = {wrong_passcode:'That passcode isn’t right.', passcode_not_set:'The Manage passcode isn’t set in your Apps Script yet (MANAGE_PASSCODE).'};
+  const api = async (params, withPass) => {
     const c = D.cfg();
-    const r = await fetch(`${c.url}?key=${encodeURIComponent(c.key)}${params}&t=${Date.now()}`);
+    const r = await fetch(`${c.url}?key=${encodeURIComponent(c.key)}${params}${withPass ? '&pass=' + encodeURIComponent(withPass === true ? pass.get() : withPass) : ''}&t=${Date.now()}`);
     const j = await r.json();
     if (j.error === 'wrong_key') throw new Error('Wrong dashboard key. Fix it in Settings on the dashboard.');
+    if (PASS_ERR[j.error]) { lock(PASS_ERR[j.error]); throw new Error(PASS_ERR[j.error]); }
     if (j.error) throw new Error(j.error);
     return j;
   };
@@ -160,7 +182,7 @@
     ev.preventDefault(); $('rmGo').disabled = true; $('rmGo').textContent = 'Removing…';
     try {
       if (st.sample) moveLocal(rmId, true);
-      else { const j = await api(`&action=remove&sessions=${encodeURIComponent(rmId)}`); if (!j.ok) throw new Error('The script didn’t confirm. Update the Apps Script.'); }
+      else { const j = await api(`&action=remove&sessions=${encodeURIComponent(rmId)}`, true); if (!j.ok) throw new Error('The script didn’t confirm. Update the Apps Script.'); }
       $('rmDlg').close(); toast(`Removed ${rmId}`); lastSig = ''; st.sample ? render() : await load();
     } catch (e) { $('rmMsg').textContent = 'Couldn’t remove: ' + e.message; $('rmMsg').style.display = 'block'; $('rmGo').disabled = false; $('rmGo').textContent = 'Try again'; }
   };
@@ -169,7 +191,7 @@
     btn.disabled = true; btn.textContent = 'Restoring…';
     try {
       if (st.sample) moveLocal(id, false);
-      else { const j = await api(`&action=restore&sessions=${encodeURIComponent(id)}`); if (!j.ok) throw new Error('The script didn’t confirm.'); }
+      else { const j = await api(`&action=restore&sessions=${encodeURIComponent(id)}`, true); if (!j.ok) throw new Error('The script didn’t confirm.'); }
       toast(`Restored ${id}`); lastSig = ''; st.sample ? render() : await load();
     } catch (e) { btn.disabled = false; btn.textContent = 'Restore'; toast('Couldn’t restore: ' + e.message); }
   }
@@ -180,13 +202,42 @@
     ev.preventDefault(); $('clearGo').disabled = true; $('clearGo').textContent = 'Clearing…';
     try {
       if (st.sample) { st.data = {taps:[], events:[]}; removed = {taps:[], events:[]}; }
-      else { const j = await api('&action=clear'); if (!j.cleared) throw new Error('The script didn’t confirm. Update the Apps Script.'); }
+      else { const j = await api('&action=clear', true); if (!j.cleared) throw new Error('The script didn’t confirm. Update the Apps Script.'); }
       $('clearDlg').close(); toast('All data cleared'); lastSig = ''; st.sample ? render() : await load();
     } catch (e) { $('clearMsg').textContent = 'Couldn’t clear: ' + e.message; $('clearMsg').style.display = 'block'; $('clearGo').disabled = false; $('clearGo').textContent = 'Try again'; }
   };
 
   document.querySelectorAll('#kindSeg [data-k]').forEach(b => b.onclick = () => { kind = b.dataset.k; render(); });
-  load(); setInterval(() => { if (!document.querySelector('dialog[open]')) load(); }, 10000);
+  // ---------- Passcode screen ----------
+  let timer = null;
+  function unlock(){
+    $('gate').hidden = true; $('managed').hidden = false; $('lockBtn').hidden = false;
+    load(); clearInterval(timer); timer = setInterval(() => { if (!document.querySelector('dialog[open]')) load(); }, 10000);
+  }
+  function lock(msg){
+    pass.set(''); clearInterval(timer); document.querySelectorAll('dialog[open]').forEach(d => d.close());
+    $('managed').hidden = true; $('lockBtn').hidden = true; $('gate').hidden = false; setStatus('', 'Locked');
+    $('gateMsg').hidden = !msg; $('gateMsg').textContent = msg || ''; $('passIn').value = ''; $('passIn').focus();
+  }
+  $('lockBtn').onclick = () => lock();
+  $('previewBtn').onclick = () => unlock();
+  $('gateForm').onsubmit = async ev => {
+    ev.preventDefault();
+    const c = D.cfg(), p = $('passIn').value;
+    if (!c.url || !c.key) { $('gateMsg').hidden = false; $('gateMsg').textContent = 'Connect your Google Sheet on the dashboard first.'; return; }
+    $('gateGo').disabled = true; $('gateGo').textContent = 'Checking…'; $('gateMsg').hidden = true;
+    try {
+      const j = await api('&action=check_pass', p);
+      if (j.ok !== true) throw new Error('Your Apps Script is an older version. Update it (see the steps in README.txt), then try again.');
+      pass.set(p); unlock();
+    } catch (e) { if (!$('gate').hidden) { $('gateMsg').hidden = false; $('gateMsg').textContent = e.message.startsWith('Failed') ? 'Can’t reach the Sheet. Try again.' : e.message; } }
+    $('gateGo').disabled = false; $('gateGo').textContent = 'Unlock';
+  };
+  // Not connected: say so (the passcode can only be checked by the Sheet's script)
+  const c0 = D.cfg();
+  $('gateSample').hidden = !!(c0.url && c0.key);
+  if (c0.url && c0.key && pass.get()) unlock();   // already unlocked in this tab session
+  else lock();
 })();
 </script>
 </body>

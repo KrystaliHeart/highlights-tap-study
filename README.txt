@@ -14,7 +14,9 @@ FILES
 ONE-TIME SETUP (about 10 minutes)
 1. Make a new Google Sheet (use your work Google account if iHeart uses Google Workspace).
 2. In the Sheet: Extensions > Apps Script. Delete the sample code, paste everything from google-apps-script.gs.
-3. On the line  const DASHBOARD_KEY = 'change-me';  replace change-me with a password of your own. Save.
+3. On the line  const DASHBOARD_KEY = 'change-me';  replace change-me with a password of your own.
+   On the line  const MANAGE_PASSCODE = 'change-me';  replace change-me with the passcode for the Manage page.
+   Save. (Set both only in Apps Script, never in this folder: the repo is public.)
 4. Click Deploy > New deployment > gear icon > Web app.
    Execute as: Me.  Who has access: Anyone.  Click Deploy, then approve the permission prompts
    (if Google warns the app isn't verified: Advanced > Go to project).
@@ -54,7 +56,8 @@ app_seek_forward/back (dragged the progress bar). The iHeart player is one-way: 
 
 DASHBOARD BUTTONS
 - Download CSV: one file for the selected group tab, one row per story tap, with each participant's summary (outcome, time, taps before) repeated on every row.
-- Manage: opens manage.html, a list of every participant.
+- Manage: opens manage.html. It asks for the Manage passcode first (checked by your Apps Script), and asks
+  again in a new browser tab or after you click Lock. Then it shows a list of every participant.
   Remove: takes one participant off the dashboard (their rows move to "Removed taps" / "Removed events" in the Sheet;
   people after them are renumbered). Restore puts them back. Clear all data (top of the page): starts from zero;
   old data is kept in "archive" tabs in the Google Sheet.
