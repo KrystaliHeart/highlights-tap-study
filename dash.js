@@ -5,7 +5,7 @@ window.Dash = (() => {
   const TARGET = 6;                 // planned participants per version
   const VERSIONS = ['A', 'B', 'C'];
   const POLL_MS = 10000, STORY_S = 20, ENDCARD_FROM = 17, LEFT_ZONE = 125;
-  const CARD = {x:24, y:482, w:328, h:80};   // sticker card in the 375×812 frame
+  const CARD = {x:24, y:530, w:328, h:80};   // sticker card in the 375×812 frame (story top 48 + card top 482)
 
   // ---------- Labels ----------
   const AREAS = {
@@ -296,8 +296,8 @@ window.Dash = (() => {
     const code = () => (1200 + Math.floor(rnd()*8000)) + String.fromCharCode(65 + Math.floor(rnd()*26));
     // Wrong spots, weighted: the sticker card most of all
     const WRONG = [
-      ['sticker-card','title',[112,340],[512,548],7], ['sticker-card','show-art',[38,90],[496,548],3], ['sticker-card','content-type',[112,215],[494,506],1],
-      ['sticker-card','iheart-logo',[300,342],[491,506],2], ['background-video','center',[140,240],[200,440],3], ['background-video','right-third',[262,360],[150,460],2],
+      ['sticker-card','title',[112,340],[560,596],7], ['sticker-card','show-art',[38,90],[544,596],3], ['sticker-card','content-type',[112,215],[542,554],1],
+      ['sticker-card','iheart-logo',[300,342],[539,554],2], ['background-video','center',[140,240],[200,440],3], ['background-video','right-third',[262,360],[150,460],2],
       ['background-video','left-third',[15,115],[150,460],1], ['username','',[62,110],[66,77],1], ['avatar','',[16,42],[66,92],1], ['action-send','',[214,236],[734,752],1]];
     const pickWrong = () => { let r = rnd() * WRONG.reduce((a, w) => a + w[4], 0), i = 0; while ((r -= WRONG[i][4]) > 0) i++; return WRONG[i]; };
     const UA = ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X)', 'Mozilla/5.0 (Linux; Android 15; Pixel 8)', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)'];

@@ -134,7 +134,7 @@ prototype → Google Apps Script web app → Google Sheet "Highlights_Share_Tap 
   2nd tap / 3rd tap / 4th tap + / All taps (the Nth tap on the task page; keep it a single toggle, the user
   found two combined toggles confusing); 2) who finished on which try / visit;
   3) **Sticker card tapping behavior** (tiles, heat map / numbered dots drawn from group A's card layout
-  `CARD` / `CARD_ZONES`, which part, what the tap did, which time on the task page, each card tapper and
+  `CARD` / `CARD_ZONES` (frame coords: card at y 530–610, since the story starts 48 px below the frame top), which part, what the tap did, which time on the task page, each card tapper and
   whether they still found the link); 4) time to finish / give up / first tap; 5) table; 6) after iHeart.
 - One participant (P… in the side list), within the selected group tab: narrative, tiles, journey strip, phone with numbered
   taps (filter by visit, Replay), step-by-step list, their card taps, iHeart player use. ↑/↓ keys move.

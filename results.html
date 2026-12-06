@@ -238,14 +238,14 @@
 
   // ---------- Sticker card close-up ----------
   // Group A's card, drawn from the prototype's layout (same 375×812 coordinates as the taps)
-  const CARD_ZONES = [['show-art',36,494,56,56],['content-type',104,497,180,13],['iheart-logo',290,498,47,11],['title',104,512,234,34]];
-  const cardArt = id => `<clipPath id="${id}a"><rect x="36" y="494" width="56" height="56" rx="10"/></clipPath>
+  const CARD_ZONES = [['show-art',36,542,56,56],['content-type',104,545,180,13],['iheart-logo',290,546,47,11],['title',104,560,234,34]];
+  const cardArt = id => `<clipPath id="${id}a"><rect x="36" y="542" width="56" height="56" rx="10"/></clipPath>
       <rect x="${CARD.x}" y="${CARD.y}" width="${CARD.w}" height="${CARD.h}" rx="16" fill="#fff" stroke="#d3d6db"/>
-      <image href="assets/showart.jpg" x="36" y="494" width="56" height="56" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id}a)"/>
-      <text x="104" y="507.5" font-size="11.2" fill="#6b6b70"><tspan font-weight="700" fill="#c6002b">HIGHLIGHTS</tspan> · 2 min 22 sec</text>
-      <image href="assets/iheart-logo.svg" x="290" y="498.5" width="47" height="11"/>
-      <text x="104" y="525.5" font-size="14" font-weight="600" fill="#000">Busta Rhymes Gets His First</text>
-      <text x="104" y="542.5" font-size="14" font-weight="600" fill="#000">Grammy Nominations in 20 Years</text>`;
+      <image href="assets/showart.jpg" x="36" y="542" width="56" height="56" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id}a)"/>
+      <text x="104" y="555.5" font-size="11.2" fill="#6b6b70"><tspan font-weight="700" fill="#c6002b">HIGHLIGHTS</tspan> · 2 min 22 sec</text>
+      <image href="assets/iheart-logo.svg" x="290" y="546.5" width="47" height="11"/>
+      <text x="104" y="573.5" font-size="14" font-weight="600" fill="#000">Busta Rhymes Gets His First</text>
+      <text x="104" y="590.5" font-size="14" font-weight="600" fill="#000">Grammy Nominations in 20 Years</text>`;
   let svgN = 0;
   function cardSvg(pts, mode, numbered){
     const id = 'c' + (++svgN), pad = 6, vb = `${CARD.x - pad} ${CARD.y - pad} ${CARD.w + pad*2} ${CARD.h + pad*2}`;
