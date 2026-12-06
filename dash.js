@@ -184,8 +184,8 @@ window.Dash = (() => {
       <button class="navlink" id="aboutBtn">About study</button>
       <div class="seg sessseg" id="sessSeg" role="group" aria-label="Which sessions" title="Pilot sessions come from links ending in #pilot (or your own #debug runs), numbered PL1, PL2…"><button data-s="real">Participants</button><button data-s="pilot">Pilot</button><button data-s="both">Both</button></div>
       <div class="status" id="status"><i></i><span>Connecting</span></div>
-      <button class="btn" id="settingsBtn">Settings</button>
-      <div class="btnpair"><button class="btn" id="exportBtn">Download CSV</button><a class="btn" id="manageBtn" href="manage.html">Manage</a></div></div>
+      <button class="navlink" id="settingsBtn">Settings</button>
+      <div class="navgroup"><button class="navlink" id="exportBtn">Download CSV</button><a class="navlink" id="manageBtn" href="manage.html">Manage</a></div></div>
       <div class="gbar"><div class="wrap"><nav class="gtabs" id="verSeg" aria-label="Group">
         <button data-v="all">All</button>${VERSIONS.map(v => `<button data-v="${v}">Group ${v}</button>`).join('')}</nav></div></div>`;
     document.querySelector('main').insertAdjacentHTML('afterbegin',
