@@ -92,8 +92,10 @@ prototype → Google Apps Script web app → Google Sheet "Highlights_Share_Tap 
 - Archived Link A data also has `story_loop`, `back_to_instagram` and `task_opened`.
 - **Pilot sessions:** links ending in `#pilot` (pilot participants: looks exactly like the real test) or
   `#debug` (your own runs: also shows the researcher panel) log `debug=true` (the Sheet column keeps the name
-  `debug`). The UI calls them **pilot**: numbered PL1, PL2…, hidden on the dashboard unless "Include pilot
-  sessions" is ticked, dashed outline on their squares, "pilot" tag. The Manage page lists them with an
+  `debug`). The UI calls them **pilot**: numbered PL1, PL2…, dashed outline on their squares, "pilot" tag.
+  The dashboard header has a **Participants · Pilot · Both** switch (`state.sessions` = real / pilot / both,
+  remembered in `tapstudy.sessions`; default Participants). `build(which)` filters by it; the eyebrow and CSV
+  file name say when pilots are shown; Pilot view hides the 6-planned placeholder squares. The Manage page lists them with an
   All / Participants / Pilot filter so they can be removed.
 
 ## Dashboard (`results.html`)
@@ -111,7 +113,7 @@ prototype → Google Apps Script web app → Google Sheet "Highlights_Share_Tap 
   - Under each tab, a side list: **All** (the summary for that group) + **P1, P2…** (one participant).
   - URL hash keeps the state: `#v=A&p=P3`; old `#s=<session code>` links still work.
 - **Participants are numbered P1, P2… across all versions** in the order they opened the link
-  (`page_open`, else `story_start`). Pilot (`#pilot` / `#debug`) sessions are numbered PL1, PL2… and hidden unless ticked.
+  (`page_open`, else `story_start`). Pilot (`#pilot` / `#debug`) sessions are numbered PL1, PL2… and hidden unless Pilot or Both is chosen.
   `Dash.TARGET = 6` planned participants per group (3 × 6 = 18).
 - **About study** button in the top bar opens a dialog (`about()` / `mountAbout()` / `RQ` in results.html): study purpose,
   the 6-per-design caution, and the three research questions, each linking to the sections that answer it

@@ -95,7 +95,7 @@
     const el = document.getElementById('pmain');
     const St = S.filter(s => s.started), n = St.length;
     const c = k => St.filter(s => s.outcome === k).length;
-    const scope = st.version === 'all' ? 'All groups' : 'Group ' + st.version;
+    const scope = (st.version === 'all' ? 'All groups' : 'Group ' + st.version) + (st.sessions === 'pilot' ? ' · Pilot sessions only' : st.sessions === 'both' ? ' · Participants and pilot sessions' : '');
     const F = St.filter(s => s.done), avg = F.length ? F.reduce((a, s) => a + (s.doneTry || 1), 0) / F.length : null;
     const head = !n ? 'Waiting for the first participant' : `<b>${F.length} of ${n}</b> ${n === 1 ? 'person' : 'people'} finished the task.`;
     const pc = k => n ? Math.round(100 * c(k) / n) + '%' : '';
@@ -107,8 +107,8 @@
     const rows = versionsShown(all).map(v => {
       const V = S.filter(s => s.version === v), started = V.filter(s => s.started).length;
       return `<div class="vrow"><div class="vlab"><span class="vtag v${v}">${v}</span>Group ${v}</div>
-        <div class="squares">${V.map(s => D.sq(s)).join('')}${Array(Math.max(0, TARGET - started)).fill('<span class="sq empty" title="Not run yet"></span>').join('')}</div>
-        <div class="prog">${started} of ${TARGET} so far</div></div>`;
+        <div class="squares">${V.map(s => D.sq(s)).join('')}${st.sessions === 'pilot' ? '' : Array(Math.max(0, TARGET - started)).fill('<span class="sq empty" title="Not run yet"></span>').join('')}</div>
+        <div class="prog">${st.sessions === 'pilot' ? `${started} pilot ${started === 1 ? 'session' : 'sessions'}` : `${started} of ${TARGET} so far`}</div></div>`;
     }).join('');
     const legend = ['first','later','never','none'].map(k => `<span><i style="background:${OUT_COLOR[k]}"></i>${k === 'none' ? esc(OUTCOME[k]) : `<b>${c(k)}</b> ${esc(lower1(OUTCOME[k]))}`}</span>`).join('');
 

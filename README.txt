@@ -36,7 +36,8 @@ USING IT
 - Pilot sessions: send pilot participants the test link with #pilot at the end
   (https://krystaliheart.github.io/highlights-tap-study/#pilot). It looks exactly like the real test.
   For your own runs use #debug instead (adds the researcher panel). Both are tagged "pilot", numbered PL1, PL2…,
-  and hidden from the dashboard unless you tick "Include pilot sessions". The Manage page has a Pilot filter
+  and kept out of the results: use the Participants · Pilot · Both switch at the top of the dashboard to see
+  only pilots or everyone. The Manage page has a Pilot filter
   where you can remove them.
 
 RESEARCHER VIEW ON THE TEST PAGE

@@ -53,6 +53,7 @@ window.Dash = (() => {
   // ---------- State ----------
   // version = the group tab (all/A/B/C); person = the participant picked in the side list (null = "All")
   const state = {data:{taps:[], events:[]}, sample:false, version:'all', person:null, render:null, lastSig:'', lastOk:null};
+  state.sessions = (() => { try { const v = localStorage.getItem('tapstudy.sessions'); if (['real','pilot','both'].includes(v)) return v; return localStorage.getItem('tapstudy.incTest') === '1' ? 'both' : 'real'; } catch (e) { return 'real'; } })();
 
   // ---------- Sessions ----------
   const SCREEN = {'story':'main','story-prev':'prev','story-next':'next'};
@@ -70,7 +71,8 @@ window.Dash = (() => {
     return segs.filter(g => g.kind !== 'gone');
   }
 
-  function build(includeTest){
+  function build(which = 'real'){
+    if (which === true) which = 'both'; if (which === false) which = 'real';
     const by = new Map();
     const get = id => { if (!by.has(id)) by.set(id, {id:String(id), taps:[], events:[], debug:false, ua:'', viewport:'', openedAt:null, startAt:null}); return by.get(id); };
     state.data.events.forEach(e => { if (!e.session) return; const s = get(e.session);
@@ -145,7 +147,7 @@ window.Dash = (() => {
     all.sort((a, b) => String(a.opened || '').localeCompare(String(b.opened || '')) || a.id.localeCompare(b.id));
     let p = 0, tn = 0;
     all.forEach(s => { s.p = s.debug ? 'PL' + (++tn) : 'P' + (++p); s.n = s.debug ? 1000 + tn : p; });
-    return all.filter(s => includeTest || !s.debug);
+    return all.filter(s => which === 'both' || (which === 'pilot' ? s.debug : !s.debug));
   }
 
   function inScope(all){ return state.version === 'all' ? all : all.filter(s => s.version === state.version); }
@@ -180,7 +182,7 @@ window.Dash = (() => {
     document.getElementById('bar').innerHTML = `<div class="wrap">
       <h1><img class="brand" src="assets/iheart-logo.svg" alt="iHeart" width="64" height="15"><i class="brandsep" aria-hidden="true"></i>Highlights share <span>· Instagram tap study</span></h1>
       <button class="navlink" id="aboutBtn">About study</button>
-      <label class="toggle" title="Pilot sessions come from links ending in #pilot (or your own #debug runs). They’re numbered PL1, PL2… and kept out of the results unless this is ticked."><input type="checkbox" id="incTest"> Include pilot sessions</label>
+      <div class="seg sessseg" id="sessSeg" role="group" aria-label="Which sessions" title="Pilot sessions come from links ending in #pilot (or your own #debug runs), numbered PL1, PL2…"><button data-s="real">Participants</button><button data-s="pilot">Pilot</button><button data-s="both">Both</button></div>
       <div class="status" id="status"><i></i><span>Connecting</span></div>
       <button class="btn" id="settingsBtn">Settings</button>
       <div class="btnpair"><button class="btn" id="exportBtn">Download CSV</button><a class="btn" id="manageBtn" href="manage.html">Manage</a></div></div>
@@ -199,6 +201,7 @@ window.Dash = (() => {
   }
   function syncChrome(){
     document.querySelectorAll('#verSeg button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === state.version));
+    document.querySelectorAll('#sessSeg [data-s]').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === state.sessions));
   }
 
   const store = {
@@ -215,16 +218,15 @@ window.Dash = (() => {
     document.getElementById('bannerBtn').onclick = openSettings;
     dlg.addEventListener('close', () => { if (dlg.returnValue !== 'save') return;
       store.set('tapstudy.url', urlIn.value.trim()); store.set('tapstudy.key', keyIn.value.trim()); state.lastSig = ''; poll(); });
-    const inc = document.getElementById('incTest');
-    inc.checked = store.get('tapstudy.incTest') === '1';
-    inc.onchange = () => { store.set('tapstudy.incTest', inc.checked ? '1' : '0'); rerender(); };
+    document.querySelectorAll('#sessSeg [data-s]').forEach(b => b.onclick = () => {
+      state.sessions = b.dataset.s; store.set('tapstudy.sessions', state.sessions); state.person = null; setHash(); rerender(); });
 
     document.getElementById('exportBtn').onclick = exportCsv;
   }
 
   // ---------- Download CSV: one row per tap (story screens), participant summary on every row ----------
   function exportCsv(){
-    const S = inScope(build(document.getElementById('incTest').checked));
+    const S = inScope(build(state.sessions));
     const cols = ['participant','group','session_code','pilot','device','opened_link_at','outcome','finished','finished_on_try','finished_on_visit','time_to_finish_s',
       'tries','visits_to_task_page','first_tap','first_tap_after_s','sticker_card_taps','tapped_card_again_after_leaving','wrong_way_trips','story_ran_out','press_and_hold',
       'link_during_end_card','time_in_iheart_s','player_actions',
@@ -242,7 +244,7 @@ window.Dash = (() => {
     });
     const d = new Date(), stamp = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\n')], {type:'text/csv'}));
-    a.download = `highlights-tap-study-${state.version === 'all' ? 'all-groups' : 'group-' + state.version}-${stamp}${state.sample ? '-SAMPLE' : ''}.csv`;
+    a.download = `highlights-tap-study-${state.version === 'all' ? 'all-groups' : 'group-' + state.version}${state.sessions === 'pilot' ? '-pilot' : state.sessions === 'both' ? '-with-pilot' : ''}-${stamp}${state.sample ? '-SAMPLE' : ''}.csv`;
     document.body.appendChild(a); a.click(); a.remove();
   }
 
@@ -268,8 +270,7 @@ window.Dash = (() => {
   }
 
   function rerender(){
-    const inc = document.getElementById('incTest');
-    const all = build(inc && inc.checked);
+    const all = build(state.sessions);
     if (state.pendingCode) { const s = all.find(x => x.id === state.pendingCode); if (s) state.person = s.p; state.pendingCode = null; }
     syncChrome();
     state.render(inScope(all), all);
