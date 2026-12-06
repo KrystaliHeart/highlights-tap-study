@@ -223,7 +223,7 @@
   $('previewBtn').onclick = () => unlock();
   $('gateForm').onsubmit = async ev => {
     ev.preventDefault();
-    const c = D.cfg(), p = $('passIn').value;
+    const c = D.cfg(), p = $('passIn').value.normalize('NFKC').trim();
     if (!c.url || !c.key) { $('gateMsg').hidden = false; $('gateMsg').textContent = 'Connect your Google Sheet on the dashboard first.'; return; }
     $('gateGo').disabled = true; $('gateGo').textContent = 'Checking…'; $('gateMsg').hidden = true;
     try {

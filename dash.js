@@ -208,7 +208,9 @@ window.Dash = (() => {
     get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
   };
-  const cfg = () => ({ url: store.get('tapstudy.url') || (window.STUDY_CONFIG && window.STUDY_CONFIG.sheetUrl) || '', key: store.get('tapstudy.key') || '' });
+  // NFKC turns full-width characters (e.g. ２０２７ typed with a Chinese/Japanese keyboard) into plain ones; also drop invisible spaces
+  const clean = v => String(v || '').normalize('NFKC').replace(/[\s\u200b-\u200d\ufeff]/g, '');
+  const cfg = () => ({ url: clean(store.get('tapstudy.url')) || (window.STUDY_CONFIG && window.STUDY_CONFIG.sheetUrl) || '', key: clean(store.get('tapstudy.key')) });
 
   function wireChrome(){
     document.querySelectorAll('#verSeg button').forEach(b => b.onclick = () => { state.version = b.dataset.v; state.person = null; setHash(); rerender(); window.scrollTo({top:0}); });
@@ -217,7 +219,7 @@ window.Dash = (() => {
     document.getElementById('settingsBtn').onclick = openSettings;
     document.getElementById('bannerBtn').onclick = openSettings;
     dlg.addEventListener('close', () => { if (dlg.returnValue !== 'save') return;
-      store.set('tapstudy.url', urlIn.value.trim()); store.set('tapstudy.key', keyIn.value.trim()); state.lastSig = ''; poll(); });
+      store.set('tapstudy.url', clean(urlIn.value)); store.set('tapstudy.key', clean(keyIn.value)); state.lastSig = ''; poll(); });
     document.querySelectorAll('#sessSeg [data-s]').forEach(b => b.onclick = () => {
       state.sessions = b.dataset.s; store.set('tapstudy.sessions', state.sessions); state.person = null; setHash(); rerender(); });
 
