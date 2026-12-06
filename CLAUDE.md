@@ -130,9 +130,9 @@ prototype → Google Apps Script web app → Google Sheet "Highlights_Share_Tap 
 - Summary ("All" in the side list): headline "X of N people finished the task" with an outcome list
   (**finished on the 1st try** highlighted, finished after more tries, didn't finish, average tries to
   finish) and a "Tries until they found the link" bar chart; group squares; findings; "Groups side by
-  side" (All tab, 2+ groups with data); 1) who finished on which try / visit; 2) tap map with ONE control: 1st tap /
+  side" (All tab, 2+ groups with data); 1) tap map ("Where did they tap?") with ONE control: 1st tap /
   2nd tap / 3rd tap / 4th tap + / All taps (the Nth tap on the task page; keep it a single toggle, the user
-  found two combined toggles confusing);
+  found two combined toggles confusing); 2) who finished on which try / visit;
   3) **Sticker card tapping behavior** (tiles, heat map / numbered dots drawn from group A's card layout
   `CARD` / `CARD_ZONES`, which part, what the tap did, which time on the task page, each card tapper and
   whether they still found the link); 4) time to finish / give up / first tap; 5) table; 6) after iHeart.
