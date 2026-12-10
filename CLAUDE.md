@@ -145,11 +145,12 @@ prototype → Google Apps Script web app → Google Sheet "Highlights_Share_Tap 
   3) **The end card (last 3 seconds)** (`endcard()` / `ecChart()`): stat strip (reached the story → saw the end card →
   watched it to the end → tapped the link during it), the answer sentence counting only people who saw it before finding
   the link, a 5-row split (found the link before it / during / on a later visit / never / never saw it and didn't finish),
-  and "When people left the iHeart story" (visits stacked by the second they ended, end card zone shaded, colored by
+  and "When each visit to the iHeart story ended" (counts visits, says so; visits stacked by the second they ended, end card zone shaded, colored by
   how the visit ended). Per visit `s.ecVisits` in dash.js: video restarts at 0 s each visit; reach = video_time of the
   tap that left, 20 s if `nav_auto`, ≥17 s if `endcard_shown`, else estimated from the clock. `ecSec` = seconds of the
   end card that played on that visit (0–3, video time, so press-and-hold pauses don't add); `s.ecMaxSec` = most on one
-  visit. Shown as "How much of the end card they watched" (per visit: all 3 s / 2–3 / 1–2 / under 1 s), the participant's
+  visit. Shown as "How much of the end card they watched" (counts **people**, each once by their most on one visit: all 3 s / 2–3 /
+  1–2 / under 1 s / never reached it; hover a square for each visit), the participant's
   End card tile and story, the table column "End card watched" and CSV columns. Also in the participant
   story/tiles/journey (red line = end card on screen)/steps, the table ("Saw end card"), Groups side by side and the CSV;
   4) **Sticker card tapping behavior** (tiles, heat map / numbered dots drawn from group A's card layout
@@ -167,6 +168,9 @@ prototype → Google Apps Script web app → Google Sheet "Highlights_Share_Tap 
 - The archived Link A dashboard (`archive/results-a.html`) uses frozen copies `archive/dash.js` and
   `archive/dash.css`; it's not linked from the main dashboard.
 - Both show clearly labeled sample data until Settings has the URL and key. Keep that behavior.
+- **Say what is counted.** People, visits and taps are different units; every count says which ("of 32" people, "81 visits",
+  "· taps"). Prefer counting people, each once; when a chart counts visits or taps, say so in its title or subtitle.
+  The side list says "32 started of 40" (started = tapped “Tap to start”); group progress says "30 started · 6 planned" once over target.
 - No build step and no external JS libraries; plain HTML/CSS/JS, Geist + Geist Mono from Google Fonts.
   Visual language (Vercel / Linear-like, minimal): near-white paper `#fafafa`, white panels with 1px hairlines,
   no shadows, radius 6px controls / 10px panels, one neutral gray family, one segmented-control style,

@@ -78,7 +78,7 @@
     let s = st.person ? list.find(x => x.p === st.person) : null;
     if (st.person && !s) { st.person = null; D.setHash(); }
     const side = document.getElementById('pside');
-    side.innerHTML = `<button class="pitem all ${s ? '' : 'on'}" data-all aria-current="${!s}"><b>All</b><small>${list.length} ${list.length === 1 ? 'person' : 'people'}</small></button>` +
+    side.innerHTML = `<button class="pitem all ${s ? '' : 'on'}" data-all aria-current="${!s}"><b>All</b><small title="Started = tapped “Tap to start”. The others opened the link but never started.">${(k => `${k} started${list.length > k ? ` of ${list.length}` : ''}`)(list.filter(x => x.started).length)}</small></button>` +
       (list.length ? '<div class="pdiv"></div>' : '') +
       list.map(x => `<button class="pitem ${x === s ? 'on' : ''}" data-p="${esc(x.p)}" aria-current="${x === s}">
         <i style="background:${OUT_COLOR[x.outcome]}"></i><b>${esc(x.p)}</b>${st.version === 'all' ? D.vtag(x) : '<span></span>'}<small>${esc(D.OUT_SHORT[x.outcome])}</small></button>`).join('');
@@ -108,7 +108,7 @@
       const V = S.filter(s => s.version === v), started = V.filter(s => s.started).length;
       return `<div class="vrow"><div class="vlab"><span class="vtag v${v}">${v}</span>Group ${v}</div>
         <div class="squares">${V.map(s => D.sq(s)).join('')}${st.sessions === 'pilot' ? '' : Array(Math.max(0, TARGET - started)).fill('<span class="sq empty" title="Not run yet"></span>').join('')}</div>
-        <div class="prog">${st.sessions === 'pilot' ? `${started} pilot ${started === 1 ? 'session' : 'sessions'}` : `${started} of ${TARGET} so far`}</div></div>`;
+        <div class="prog">${st.sessions === 'pilot' ? `${started} pilot ${started === 1 ? 'session' : 'sessions'}` : started > TARGET ? `${started} started · ${TARGET} planned` : `${started} of ${TARGET} so far`}</div></div>`;
     }).join('');
     const legend = ['first','later','never','none'].map(k => `<span><i style="background:${OUT_COLOR[k]}"></i>${k === 'none' ? esc(OUTCOME[k]) : `<b>${c(k)}</b> ${esc(lower1(OUTCOME[k]))}`}</span>`).join('');
 
@@ -209,7 +209,7 @@
         <div class="stat"><span class="sk">Reached the iHeart story</span><b>${n}</b><small>Started the test</small></div>
         <div class="stat"><span class="sk">Saw the end card</span><b>${Saw.length}${pc(Saw.length, n)}</b><small>The video got to 17 s on at least one visit</small></div>
         <div class="stat"><span class="sk">Watched it to the end</span><b>${full.length}${pc(full.length, n)}</b><small>Let the 20 s story run out at least once</small></div>
-        <div class="stat"><span class="sk"><i style="background:var(--link)"></i>Tapped the link during it</span><b>${during.length}${pc(during.length, Saw.length)}</b><small>Of the ${Saw.length} who saw it, while the arrow pointed at the link</small></div></div></div>`;
+        <div class="stat"><span class="sk"><i style="background:var(--link)"></i>Tapped the link during it</span><b>${during.length}<em>of ${Saw.length}</em></b><small>Of the people who saw it, tapped the link while the arrow pointed at it</small></div></div></div>`;
     // The answer: only people who saw the end card before they found the link count
     const answer = Saw.length
       ? `Of the <b>${Saw.length}</b> ${Saw.length === 1 ? 'person' : 'people'} who saw the end card before finding the link, <b>${during.length}</b>${Saw.length ? ` (${Math.round(100 * during.length / Saw.length)}%)` : ''} tapped “Play on iHeartRadio” while it was showing, <b>${later.length}</b> found the link on a later visit and <b>${never.length}</b> never did.`
@@ -220,24 +220,25 @@
         <div class="fb"><i style="width:${100 * P.length / n}%;background:${i === 1 ? 'var(--link)' : 'var(--ink2)'}"></i></div>
         <div class="fp">${P.map(s => D.sq(s, 'sm')).join('')}</div>
         <div class="fv">${of(P.length, n)}</div>`).join('')}</div>`;
-    // How much of the 3 s end card each visit watched (visits, not people: someone can reach it more than once)
-    const EV = St.flatMap(s => s.ecVisits.filter(x => x.saw).map(x => ({s, x})));
-    const B = [['All 3 s', o => o.x.ecSec >= 3, 'The story ran out, or they tapped right at the end'], ['2–3 s', o => o.x.ecSec >= 2 && o.x.ecSec < 3, ''],
-      ['1–2 s', o => o.x.ecSec >= 1 && o.x.ecSec < 2, ''], ['Less than 1 s', o => o.x.ecSec < 1, 'Tapped away as it started']];
-    const watch = !EV.length ? '<div class="empty">No visit has reached the end card yet.</div>' : `<div class="funnel">${B.map(([lab, f, sub]) => { const O = EV.filter(f);
-        const link = O.filter(o => o.x.exit === 'link').length;
+    // How much of the 3 s end card each person watched: the most on any one visit. Everyone is counted once.
+    const B = [['All 3 s', s => s.ecSaw && s.ecMaxSec >= 3, 'The story ran out, or they tapped right at the end'], ['2–3 s', s => s.ecSaw && s.ecMaxSec >= 2 && s.ecMaxSec < 3, ''],
+      ['1–2 s', s => s.ecSaw && s.ecMaxSec >= 1 && s.ecMaxSec < 2, ''], ['Less than 1 s', s => s.ecSaw && s.ecMaxSec < 1, 'Tapped away as it started'],
+      ['Never reached it', s => !s.ecSaw, 'Tapped away before 17 s every time, or found the link first']];
+    const tipOf = s => `${s.p}: ` + (s.ecSaw ? s.ecVisits.filter(x => x.saw).map(x => `visit ${x.v} ${x.est ? 'about ' : ''}${x.ecSec} s → ${EC_EXIT[x.exit][0]}`).join('; ') : 'never reached the end card');
+    const watch = `<div class="funnel">${B.map(([lab, f, sub]) => { const P = St.filter(f);
+        const link = P.filter(s => s.ecAfter === 'during').length;
         return `<div class="fl"><span>${esc(lab)}${sub ? `<small style="display:block;color:var(--muted);font-weight:400">${esc(sub)}</small>` : ''}</span></div>
-          <div class="fb"><i style="width:${100 * O.length / EV.length}%;background:var(--ink2)"></i></div>
-          <div class="fp">${O.map(o => D.sq(o.s, 'sm', `${o.s.p} · visit ${o.x.v}: ${o.x.est ? 'about ' : ''}${o.x.ecSec} s of the end card → ${EC_EXIT[o.x.exit][0]}`)).join('')}</div>
-          <div class="fv">${O.length} of ${EV.length} visits${link ? `<small>${link} tapped the link</small>` : ''}</div>`; }).join('')}</div>`;
-    const avgSec = EV.length ? Math.round(10 * EV.reduce((a, o) => a + o.x.ecSec, 0) / EV.length) / 10 : null;
+          <div class="fb"><i style="width:${100 * P.length / n}%;background:var(--ink2)"></i></div>
+          <div class="fp">${P.map(s => D.sq(s, 'sm', tipOf(s))).join('')}</div>
+          <div class="fv">${of(P.length, n)}${link ? `<small>${link} tapped the link during it</small>` : ''}</div>`; }).join('')}</div>`;
+    const avgSec = Saw.length ? Math.round(10 * Saw.reduce((a, s) => a + s.ecMaxSec, 0) / Saw.length) / 10 : null;
     const muted = Saw.filter(s => s.events.some(e => e.type === 'autoplay_muted'));
     const notes = [muted.length ? `${of(muted.length, Saw.length)} who saw it had the story playing muted (the browser blocked sound), so they missed the iHeart sonic logo.` : '',
       'Reaching 17 s shows the end card was on screen, not that they looked at it: check the recordings and the survey.'].filter(Boolean);
     return `${strip}
       ${panel('Did the end card send people to the link?', answer, part)}
-      ${panel('How much of the end card they watched', EV.length ? `Seconds of the 3 s end card that played, per visit that reached it (average <b>${avgSec} s</b>). Holding to pause doesn’t add time.` : '', watch)}
-      ${panel('When people left the iHeart story', 'How far into the 20 s video each visit got, and what ended it. One block per visit; the shaded part is the end card.', ecChart(St) +
+      ${panel('How much of the end card they watched', `Everyone is counted once, by the most of the 3 s end card they watched on any visit${Saw.length ? ` (average <b>${avgSec} s</b> among the ${Saw.length} who reached it)` : ''}. Seconds of video that played, so holding to pause doesn’t add time. Hover a square for each visit.`, watch)}
+      ${panel('When each visit to the iHeart story ended', `How far into the 20 s video each visit got, and what ended it. This chart counts <b>visits</b>, not people: one block per visit (${St.reduce((a, s) => a + s.ecVisits.length, 0)} visits by ${n} ${n === 1 ? 'person' : 'people'}), and someone who came back has a block for each visit. The shaded part is the end card.`, ecChart(St) +
         `<div class="legend">${Object.values(EC_EXIT).map(([l, c]) => `<span><i style="background:${c}"></i>${esc(l)}</span>`).join('')}</div>`)}
       <p class="smalln">${notes.join(' ')}</p>`;
   }
@@ -348,7 +349,7 @@
     // What the tap did
     const res = {}; pts.forEach(({t}) => { res[t.result] = (res[t.result] || 0) + 1; });
     // On which visit (do they keep trying the card when they come back?)
-    const vis = [1, 2, 3, 4].map(v => [v === 4 ? '4th time or later' : `${ord(v)} time`, pts.filter(({t}) => v === 4 ? t.visit >= 4 : t.visit === v).length]).filter(r => r[1]);
+    const vis = [1, 2, 3, 4].map(v => [v === 4 ? '4th visit or later' : `${ord(v)} visit`, pts.filter(({t}) => v === 4 ? t.visit >= 4 : t.visit === v).length]).filter(r => r[1]);
     // Did card tappers still finish?
     const Tf = T.filter(s => s.done), Tfirst = T.filter(s => s.outcome === 'first');
     const avgTaps = T.length ? Math.round(10 * pts.length / T.length) / 10 : 0;
@@ -365,9 +366,9 @@
           return L.map(l => `<div class="lbl" style="margin-top:10px">${l === 'D' ? 'Group D (show info on the video)' : 'Groups A–C (white card)'}</div>` +
             cardSvg(pts.filter(({s}) => (s.version === 'D') === (l === 'D')), ui.cardView, false, l)).join(''); })()}
         <div class="grid g3 cardstats">
-          <div><div class="lbl">Which part of the card</div>${bars(Object.entries(parts).sort((a, b) => b[1] - a[1]).map(([k, v]) => [CARD_PARTS[k] || k, v]), 'var(--sticker)')}</div>
-          <div><div class="lbl">What the tap did</div>${bars(Object.entries(res).sort((a, b) => b[1] - a[1]).map(([k, v]) => [RESULT[k], v]), 'var(--sNext)')}</div>
-          <div><div class="lbl">When they tapped it</div>${bars(vis.map(([k, v]) => [k, v, '']), 'var(--sMain)')}<div class="lbl" style="margin-top:6px">on the task page. Taps on the 2nd time or later mean they came back and tried the card again.</div></div>
+          <div><div class="lbl">Which part of the card · taps</div>${bars(Object.entries(parts).sort((a, b) => b[1] - a[1]).map(([k, v]) => [CARD_PARTS[k] || k, v]), 'var(--sticker)')}</div>
+          <div><div class="lbl">What the tap did · taps</div>${bars(Object.entries(res).sort((a, b) => b[1] - a[1]).map(([k, v]) => [RESULT[k], v]), 'var(--sNext)')}</div>
+          <div><div class="lbl">Which visit to the task page · taps</div>${bars(vis.map(([k, v]) => [k, v, '']), 'var(--sMain)')}<div class="lbl" style="margin-top:6px">Taps on the 2nd visit or later mean they came back and tried the card again.</div></div>
         </div></div>
       <div class="panel"><h3>Each person who tapped the card</h3>
         <p class="sub">${T.length ? `Of the ${T.length} who tapped the card, <b>${Tf.length}</b> still found the link${Tfirst.length ? ` (${Tfirst.length} on the 1st try)` : ''} and <b>${T.length - Tf.length}</b> never did.` : 'Nobody has tapped the card yet.'}</p>
