@@ -52,6 +52,7 @@ Only taps on the Instagram story are logged.
 session, seq, screen (story), element, part, x, y (in the 375x812 Figma frame),
 t_ms (since "Tap to start"), video_time, story_loop, pointer (touch/mouse), press_ms, long_press
 Events: page_open (link opened), story_start, link_tapped, splash_shown, app_opened, page_hidden/visible, nav_next/prev/auto, long_press_pause,
+endcard_shown (the story video reached the 3 s iHeart end card at 17 s),
 and in the iHeart player: app_like/unlike, app_mute/unmute, app_pause_*/app_play_*/app_replay_* (_button or _video),
 app_seek_forward/back (dragged the progress bar). The iHeart player is one-way: there is no way back to Instagram.
 (Archived Link A also logged story_loop and back_to_instagram.)

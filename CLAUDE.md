@@ -98,7 +98,9 @@ prototype → Google Apps Script web app → Google Sheet "Highlights_Share_Tap 
 `session, type, t_ms, screen, loop, debug, viewport, user_agent, received_at`
 - Types: `page_open` and `story_start` (both carry debug, viewport, user_agent), `link_tapped`, `splash_shown`,
   `app_opened`, `page_hidden`, `page_visible`, `autoplay_muted`, `app_autoplay_muted`,
-  `nav_next`, `nav_prev`, `nav_auto` (screen = the story it left), `long_press_pause`.
+  `nav_next`, `nav_prev`, `nav_auto` (screen = the story it left), `long_press_pause`,
+  `endcard_shown` (once per visit to the task page, when the story video passes 17 s = the 3 s iHeart end card starts;
+  added Dec 2026, older sessions don't have it).
 - iHeart player (screen `app`): `app_like`, `app_unlike`, `app_mute`, `app_unmute`,
   `app_pause_button|video`, `app_play_button|video`, `app_replay_button|video` (suffix = side button
   or tap on the video), `app_seek_forward|back` (progress bar drag released).
@@ -130,7 +132,7 @@ prototype → Google Apps Script web app → Google Sheet "Highlights_Share_Tap 
   `Dash.TARGET = 6` planned participants per group.
 - **About study** button in the top bar opens a dialog (`about()` / `mountAbout()` / `RQ` in results.html): study purpose,
   the 6-per-design caution, and the three research questions, each linking to the sections that answer it
-  (RQ1 → 01, 02, 04; RQ2 → 03; RQ3 → 06, 03); a link closes the dialog and jumps to the section (instant
+  (RQ1 → 01, 02, 03, 05; RQ2 → 04; RQ3 → 07, 03, 04); a link closes the dialog and jumps to the section (instant
   scroll; it returns to the summary first if a participant is open). Sections carry RQ labels. The research questions say "white box" = the sticker card (section 03 is titled
   "Sticker card (the white box) tapping behavior"). Note: in the final test only the link opens iHeart;
   other taps move stories (the "only the link can be tapped" wording was Link A).
@@ -140,9 +142,16 @@ prototype → Google Apps Script web app → Google Sheet "Highlights_Share_Tap 
   side" (All tab, 2+ groups with data); 1) tap map ("Where did they tap?") with ONE control: 1st tap /
   2nd tap / 3rd tap / 4th tap + / All taps (the Nth tap on the task page; keep it a single toggle, the user
   found two combined toggles confusing); 2) who finished on which try / visit;
-  3) **Sticker card tapping behavior** (tiles, heat map / numbered dots drawn from group A's card layout
+  3) **The end card (last 3 seconds)** (`endcard()` / `ecChart()`): stat strip (reached the story → saw the end card →
+  watched it to the end → tapped the link during it), the answer sentence counting only people who saw it before finding
+  the link, a 5-row split (found the link before it / during / on a later visit / never / never saw it and didn't finish),
+  and "When people left the iHeart story" (visits stacked by the second they ended, end card zone shaded, colored by
+  how the visit ended). Per visit `s.ecVisits` in dash.js: video restarts at 0 s each visit; reach = video_time of the
+  tap that left, 20 s if `nav_auto`, ≥17 s if `endcard_shown`, else estimated from the clock. Also in the participant
+  story/tiles/journey (red line = end card on screen)/steps, the table ("Saw end card"), Groups side by side and the CSV;
+  4) **Sticker card tapping behavior** (tiles, heat map / numbered dots drawn from group A's card layout
   `CARD` / `CARD_ZONES` (frame coords: card at y 530–610, since the story starts 48 px below the frame top), which part, what the tap did, which time on the task page, each card tapper and
-  whether they still found the link); 4) time to finish / give up / first tap; 5) table; 6) after iHeart.
+  whether they still found the link); 5) time to finish / give up / first tap; 6) table; 7) after iHeart.
 - One participant (P… in the side list), within the selected group tab: narrative, tiles, journey strip, phone with numbered
   taps (filter by visit, Replay), step-by-step list, their card taps, iHeart player use. ↑/↓ keys move.
 - `dash.js` = data (sessions, visits, tries, what each tap did, P numbering), chrome, CSV, sample data
