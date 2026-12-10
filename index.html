@@ -408,6 +408,8 @@ body:not(.debug) #dots{display:none}
     const t = storyV.currentTime;
     if (MODE === 'A' && t + 0.5 < lastT) { loops++; logEvent('story_loop', {loop: loops}); }
     lastT = t;
+    // The last 3 s (17–20 s) are the iHeart end card: log once per visit to the task page when it starts
+    if (MODE === 'B' && !endcardLogged && t >= 17 && current === 'main' && session.screen === 'story') { endcardLogged = true; logEvent('endcard_shown'); }
   });
   (function tick(){
     if (storyV.duration) fill.style.width = (179 * storyV.currentTime / storyV.duration) + 'px';
@@ -556,6 +558,7 @@ body:not(.debug) #dots{display:none}
   const IMG_STORY_MS = 5000;
   const mainEl = document.getElementById('storyMain'), prevEl = document.getElementById('storyPrev'), nextEl = document.getElementById('storyNext');
   const altFill = {prev: document.getElementById('prevFill'), next: document.getElementById('nextFill')};
+  let endcardLogged = false;
   let current = 'main', altStart = 0, altElapsed = 0, altPaused = false, altDone = false, holdTimer = null, held = false, suppressClick = false;
   const screenOf = w => w === 'main' ? 'story' : 'story-' + w;
 
@@ -566,7 +569,7 @@ body:not(.debug) #dots{display:none}
     nextEl.classList.toggle('on', which === 'next');
     document.getElementById('story').classList.toggle('friend', which === 'next');
     session.screen = screenOf(which);
-    if (which === 'main') { storyV.currentTime = 0; storyV.play().catch(()=>{}); }
+    if (which === 'main') { endcardLogged = false; storyV.currentTime = 0; storyV.play().catch(()=>{}); }
     else { storyV.pause(); altElapsed = 0; altStart = performance.now(); altPaused = false; altDone = false; }
   }
   function navigate(dir, how){

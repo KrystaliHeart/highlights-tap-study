@@ -133,6 +133,32 @@ window.Dash = (() => {
       s.autoAdv = s.events.filter(e => e.type === 'nav_auto' && e.screen === 'story').length;
       s.holds = s.taps.filter(t => t.long_press).length;
       s.endcardLink = !!(s.linkTap && s.linkTap.video_time != null && s.linkTap.video_time >= ENDCARD_FROM);
+
+      // End card (the last 3 s of the story video, 17–20 s): how far into the video each visit got, and how it ended.
+      // The video restarts at 0 s on every visit. Reach = video time of the tap that left the page, 20 s if the story
+      // ran out, at least 17 s if `endcard_shown` was logged; otherwise estimated from the clock (est).
+      s.ecVisits = mains.map((g, i) => {
+        const v = i + 1, inV = s.tries.filter(t => t.visit === v);
+        const exitTap = [...inV].reverse().find(t => !['nothing', 'pause'].includes(t.result)) || null;
+        const auto = s.events.find(e => e.type === 'nav_auto' && e.screen === 'story' && Math.abs(e.t_ms - g.t1) < 60);
+        const shown = s.events.some(e => e.type === 'endcard_shown' && e.t_ms >= g.t0 - 5 && e.t_ms <= g.t1 + 5);
+        let reach, est = false, exit;
+        if (exitTap && exitTap.result === 'app') { exit = 'link'; reach = exitTap.video_time; }
+        else if (auto) { exit = 'auto'; reach = STORY_S; }
+        else if (exitTap) { exit = 'tap'; reach = exitTap.video_time; }
+        else { exit = 'left'; reach = null; }
+        if (reach == null) { reach = Math.min(STORY_S, (g.t1 - g.t0) / 1000); est = true; }
+        if (shown && reach < ENDCARD_FROM) { reach = ENDCARD_FROM; est = false; }
+        return {v, reach, est, exit, saw: shown || reach >= ENDCARD_FROM, full: exit === 'auto'};
+      });
+      const ecSeen = s.ecVisits.filter(x => x.saw);
+      s.ecSaw = ecSeen.length > 0;                          // the end card was on screen at least once
+      s.ecFull = s.ecVisits.some(x => x.full);              // watched it to the end (the story ran out)
+      s.ecFirstVisit = ecSeen.length ? ecSeen[0].v : null;
+      s.ecTimes = ecSeen.length;
+      // After seeing it: tapped the link while it showed / on a later visit / never
+      s.ecAfter = !s.ecSaw ? null : s.endcardLink ? 'during' : s.done && s.doneVisit > s.ecFirstVisit ? 'later' : 'never';
+      s.ecBefore = s.done && !s.ecSaw;                      // found the link before the end card ever started
       s.lastActive = s.done ? s.timeToDone : (s.events.find(e => e.type === 'page_hidden') || {}).t_ms ?? s.lastT;
 
       // iHeart player
@@ -232,7 +258,7 @@ window.Dash = (() => {
     const S = inScope(build(state.sessions));
     const cols = ['participant','group','session_code','pilot','device','opened_link_at','outcome','finished','finished_on_try','finished_on_visit','time_to_finish_s',
       'tries','visits_to_task_page','first_tap','first_tap_after_s','sticker_card_taps','tapped_card_again_after_leaving','wrong_way_trips','story_ran_out','press_and_hold',
-      'link_during_end_card','time_in_iheart_s','player_actions',
+      'saw_end_card','end_card_visits','watched_end_card_to_end','after_end_card','link_during_end_card','time_in_iheart_s','player_actions',
       'tap_number','on_screen','visit','try_number','element','part','label','area','what_happened','x','y','time_s','video_time_s','long_press','press_ms','input'];
     const q = v => { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v; };
     const sec = ms => ms == null ? '' : (ms/1000).toFixed(1);
@@ -240,7 +266,7 @@ window.Dash = (() => {
     [...S].sort((a,b) => a.n - b.n).forEach(s => {
       const base = [s.p, s.version, s.id, s.debug, device(s.ua), s.opened, OUTCOME[s.outcome], s.done, s.doneTry ?? '', s.doneVisit ?? '', sec(s.timeToDone),
         s.tries.length, s.visits, s.firstTry ? name(s.firstTry.element, s.firstTry.part) : '', sec(s.firstDelay), s.cardTaps.length, s.cardRepeat, s.trips, s.autoAdv, s.holds,
-        s.endcardLink, sec(s.appTime), playerActions(s).join('; ')];
+        s.ecSaw, s.ecTimes, s.ecFull, s.ecBefore ? 'found link before it' : s.ecAfter || '', s.endcardLink, sec(s.appTime), playerActions(s).join('; ')];
       if (!s.taps.length) lines.push([...base, ...Array(cols.length - base.length).fill('')].map(q).join(','));
       s.taps.forEach((t, i) => lines.push([...base, i + 1, t.screen, t.visit ?? '', t.try ?? '', t.element, t.part, name(t.element, t.part), AREAS[cat(t.element)].label,
         RESULT[t.result] || '', t.x, t.y, (t.t_ms/1000).toFixed(2), t.video_time, t.long_press, t.press_ms, t.pointer].map(q).join(',')));
@@ -320,12 +346,15 @@ window.Dash = (() => {
       let tries = 0, done = false;
       while (tries < maxTries) {
         if (rnd() < .1 && t - visitStart < 12000) {        // watched until the story ran out, then came back
-          t = visitStart + 20000; ev('nav_auto'); screen = 'story-next'; t += between(1500, 4000);
+          t = visitStart + 17000; ev('endcard_shown'); t = visitStart + 20000; ev('nav_auto'); screen = 'story-next'; t += between(1500, 4000);
           tap('next-story', 'left-third', between(30, 110), between(250, 600)); ev('nav_prev'); screen = 'story'; visitStart = t; t += between(1500, 5000); continue;
         }
         if (rnd() < .08) { tap('background-video', 'center', between(150, 230), between(250, 420), {long_press:true, press_ms:Math.round(between(700, 2200))}); ev('long_press_pause'); t += between(1500, 3500); }
+        // Some people let the video play into the end card (17–20 s) before tapping; the end card points at the link
+        let inEnd = false;
+        if (rnd() < .22 && t - visitStart < 15000) { t = visitStart + 17000; ev('endcard_shown'); t = visitStart + between(17300, 19700); inEnd = true; }
         tries++;
-        if (base > 0 && rnd() < Math.min(.9, base + .14 * (tries - 1))) {
+        if (base > 0 && rnd() < Math.min(.9, base + .14 * (tries - 1) + (inEnd ? .25 : 0))) {
           tap('attribution-link', ['text','text','icon','chevron'][Math.floor(rnd()*4)], between(58, 205), between(86, 100));
           ev('link_tapped'); t += 1950; screen = 'app'; ev('app_opened');
           const act = type => { t += between(2000, 11000); ev(type); };

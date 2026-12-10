@@ -35,11 +35,11 @@
 
   // ---------- Research context ----------
   const RQ = [
-    {q:'How do viewers find a way to keep watching a highlight from an Instagram Story?', secs:[1, 2, 4]},
-    {q:'What do viewers expect the white box to do, and what in the design shapes that expectation?', secs:[3], why:true},
-    {q:'How well do the link destination and the white box match what viewers expect and need to understand the post?', secs:[6, 3], why:true},
+    {q:'How do viewers find a way to keep watching a highlight from an Instagram Story?', secs:[1, 2, 3, 5]},
+    {q:'What do viewers expect the white box to do, and what in the design shapes that expectation?', secs:[4], why:true},
+    {q:'How well do the link destination and the white box match what viewers expect and need to understand the post?', secs:[7, 3, 4], why:true},
   ];
-  const SEC_NAME = {1:'Where did they tap?', 2:'Who finished on which try', 3:'Sticker card (the white box)', 4:'How long did it take?', 6:'After they landed in iHeart'};
+  const SEC_NAME = {1:'Where did they tap?', 2:'Who finished on which try', 3:'The end card (last 3 seconds)', 4:'Sticker card (the white box)', 5:'How long did it take?', 7:'After they landed in iHeart'};
   function about(){
     return `<dialog class="aboutdlg" id="aboutDlg" aria-labelledby="aboutTitle">
       <div class="aboutdlghead"><div><h3 id="aboutTitle">About this study</h3><small>Purpose and research questions</small></div>
@@ -128,13 +128,15 @@
       ${section(2, 'Who finished on which try', 'The same numbers as the chart above, with the people in each group. A visit is each time the task page was on screen.',
         `<div class="grid g2">${panel('Finished on which try', 'Taps on the task page until they tapped “Play on iHeartRadio”.', funnel(St, 'try'))}
         ${panel('Finished on which visit', 'How many times the task page had to come back before they found the link.', funnel(St, 'visit'))}</div>`, [1])}
-      ${section(3, 'Sticker card (the white box) tapping behavior', 'In this setup the card is only an image: tapping it moves the story on, like any other wrong tap.',
+      ${section(3, 'The end card (last 3 seconds)', 'The last 3 s of the story video (17–20 s) promote iHeart: “Watch the full Highlight in iHeart”, an arrow pointing up at the link, the sonic logo. Did people get that far, and did it send them to the link?',
+        endcard(St), [1, 3])}
+      ${section(4, 'Sticker card (the white box) tapping behavior', 'In this setup the card is only an image: tapping it moves the story on, like any other wrong tap.',
         `<div id="cardPanel"></div>`, [2, 3])}
-      ${section(4, 'How long did it take?', '',
+      ${section(5, 'How long did it take?', '',
         panel('Time to finish, give up and first tap', 'Seconds from “Tap to start”. One dot per person.', `<div id="times"></div>`), [1])}
-      ${section(5, 'Every participant', 'Signs of searching, one row per person. Click a row to see their taps.',
+      ${section(6, 'Every participant', 'Signs of searching, one row per person. Click a row to see their taps.',
         `<div class="panel"><div class="tablewrap">${table(St)}</div></div>`)}
-      ${section(6, 'After they landed in iHeart', 'The iHeart player is one-way: there’s no way back to Instagram.',
+      ${section(7, 'After they landed in iHeart', 'The iHeart player is one-way: there’s no way back to Instagram.',
         `<div class="panel">${after(St)}</div>`, [3])}`;
     renderMap(St); renderCard(St); renderTimes(St);
     D.wirePeople(el);
@@ -170,7 +172,9 @@
     if (fd != null) out.push(['First glance', `Median of <b>${fmtS(fd)}</b> before the first tap.`]);
     if (F.length) { const mt = median(F.map(s => s.doneTry || 1)); out.push(['Time to finish', `Those who finished took a median of <b>${fmtS(median(F.map(s => s.timeToDone)))}</b> and <b>${mt}</b> ${mt === 1 ? 'try' : 'tries'}.`]); }
     const L = F.filter(s => s.linkTap && s.linkTap.video_time != null);
-    if (L.length) out.push(['End card', `${of(L.filter(s => s.endcardLink).length, L.length)} link taps came while the end card (arrow pointing at the link) was on screen.`]);
+    const Sw = St.filter(s => s.ecSaw);
+    if (Sw.length) out.push(['End card', `${of(Sw.length, n)} saw the end card; <b>${Sw.filter(s => s.endcardLink).length}</b> of them tapped the link while it showed.`]);
+    else if (L.length) out.push(['End card', `${of(L.filter(s => s.endcardLink).length, L.length)} link taps came while the end card (arrow pointing at the link) was on screen.`]);
     const G = St.filter(s => !s.done);
     if (G.length) out.push(['Gave up', `${of(G.length, n)} never finished. They tried a median of <b>${median(G.map(s => s.tries.length))}</b> times over <b>${fmtS(median(G.map(s => s.lastActive)))}</b>.`]);
     return out.map(([k, t]) => `<li><small>${esc(k)}</small>${t}</li>`).join('');
@@ -190,6 +194,61 @@
         <div class="fp">${P.map(s => D.sq(s, 'sm')).join('')}</div>
         <div class="fv">${of(P.length, n)}${i < 4 ? `<small>${cum} done by now</small>` : ''}</div>`;
     }).join('')}</div>`;
+  }
+
+  // ---------- End card (last 3 s of the story video) ----------
+  const EC_EXIT = {link:['Tapped “Play on iHeartRadio”', 'var(--link)'], tap:['Tapped elsewhere, the story moved on', 'var(--sNext)'],
+    auto:['Watched to the end, the story moved on by itself', 'var(--sMain)'], left:['Left the page', 'var(--other)']};
+  function endcard(St){
+    const n = St.length; if (!n) return '<div class="panel"><div class="empty">No participants yet.</div></div>';
+    const Saw = St.filter(s => s.ecSaw), full = St.filter(s => s.ecFull), during = St.filter(s => s.ecAfter === 'during');
+    const later = St.filter(s => s.ecAfter === 'later'), never = St.filter(s => s.ecAfter === 'never');
+    const before = St.filter(s => s.ecBefore), neither = St.filter(s => !s.ecSaw && !s.done);
+    const pc = (k, m) => m ? `<em>${Math.round(100 * k / m)}%</em>` : '';
+    const strip = `<div class="panel kpi"><div class="stats">
+        <div class="stat"><span class="sk">Reached the iHeart story</span><b>${n}</b><small>Started the test</small></div>
+        <div class="stat"><span class="sk">Saw the end card</span><b>${Saw.length}${pc(Saw.length, n)}</b><small>The video got to 17 s on at least one visit</small></div>
+        <div class="stat"><span class="sk">Watched it to the end</span><b>${full.length}${pc(full.length, n)}</b><small>Let the 20 s story run out at least once</small></div>
+        <div class="stat"><span class="sk"><i style="background:var(--link)"></i>Tapped the link during it</span><b>${during.length}${pc(during.length, Saw.length)}</b><small>Of the ${Saw.length} who saw it, while the arrow pointed at the link</small></div></div></div>`;
+    // The answer: only people who saw the end card before they found the link count
+    const answer = Saw.length
+      ? `Of the <b>${Saw.length}</b> ${Saw.length === 1 ? 'person' : 'people'} who saw the end card before finding the link, <b>${during.length}</b>${Saw.length ? ` (${Math.round(100 * during.length / Saw.length)}%)` : ''} tapped “Play on iHeartRadio” while it was showing, <b>${later.length}</b> found the link on a later visit and <b>${never.length}</b> never did.`
+      : 'Nobody has seen the end card yet: everyone tapped something before the video reached 17 s.';
+    const rows = [['Found the link before the end card started', before, 'They didn’t need it'], ['Saw it, then tapped the link while it showed', during, ''],
+      ['Saw it, found the link on a later visit', later, ''], ['Saw it, never found the link', never, ''], ['Never saw it and didn’t finish', neither, 'Tapped away before 17 s every time']];
+    const part = `<div class="funnel">${rows.map(([lab, P, sub], i) => `<div class="fl"><span>${esc(lab)}${sub ? `<small style="display:block;color:var(--muted);font-weight:400">${esc(sub)}</small>` : ''}</span></div>
+        <div class="fb"><i style="width:${100 * P.length / n}%;background:${i === 1 ? 'var(--link)' : 'var(--ink2)'}"></i></div>
+        <div class="fp">${P.map(s => D.sq(s, 'sm')).join('')}</div>
+        <div class="fv">${of(P.length, n)}</div>`).join('')}</div>`;
+    const muted = Saw.filter(s => s.events.some(e => e.type === 'autoplay_muted'));
+    const notes = [muted.length ? `${of(muted.length, Saw.length)} who saw it had the story playing muted (the browser blocked sound), so they missed the iHeart sonic logo.` : '',
+      'Reaching 17 s shows the end card was on screen, not that they looked at it: check the recordings and the survey.'].filter(Boolean);
+    return `${strip}
+      ${panel('Did the end card send people to the link?', answer, part)}
+      ${panel('When people left the iHeart story', 'How far into the 20 s video each visit got, and what ended it. One block per visit; the shaded part is the end card.', ecChart(St) +
+        `<div class="legend">${Object.values(EC_EXIT).map(([l, c]) => `<span><i style="background:${c}"></i>${esc(l)}</span>`).join('')}</div>`)}
+      <p class="smalln">${notes.join(' ')}</p>`;
+  }
+  // Visits stacked by the second they ended (0–1 s … 19–20 s); the story running out is its own bar at 20 s
+  function ecChart(St){
+    const V = St.flatMap(s => s.ecVisits.map(x => ({s, x}))), bins = Array.from({length:21}, () => []);
+    V.forEach(o => bins[o.x.exit === 'auto' ? 20 : Math.min(19, Math.max(0, Math.floor(o.x.reach)))].push(o));
+    const order = ['link', 'tap', 'left', 'auto'];
+    bins.forEach(b => b.sort((a, c) => order.indexOf(a.x.exit) - order.indexOf(c.x.exit)));
+    const max = Math.max(1, ...bins.map(b => b.length));
+    const W = 1000, H = 220, top = 26, bottom = 40, left = 10, gap = 6, bw = (W - left * 2 - gap * 20) / 21, unit = (H - top - bottom) / max;
+    const x = i => left + i * (bw + gap);
+    let svg = `<rect x="${x(17) - gap / 2}" y="${top - 18}" width="${x(20) + bw - x(17) + gap / 2}" height="${H - bottom - top + 18}" fill="var(--link)" fill-opacity=".06"/>
+      <text x="${x(17)}" y="${top - 6}" font-size="11.5" font-weight="600" fill="var(--link)">End card 17–20 s</text>
+      <line x1="0" y1="${H - bottom}" x2="${W}" y2="${H - bottom}" stroke="var(--rule)"/>`;
+    bins.forEach((b, i) => {
+      b.forEach((o, j) => { const y = H - bottom - (j + 1) * unit;
+        svg += `<rect x="${x(i)}" y="${y + 1}" width="${bw}" height="${Math.max(1, unit - 2)}" rx="2" fill="${EC_EXIT[o.x.exit][1]}" data-p="${esc(o.s.p)}" style="cursor:pointer"><title>${esc(`${o.s.p} · visit ${o.x.v}: ${o.x.exit === 'auto' ? 'watched all 20 s' : (o.x.est ? 'about ' : '') + (Math.round(o.x.reach * 10) / 10) + ' s'} → ${EC_EXIT[o.x.exit][0]}`)}</title></rect>`; });
+      if (b.length) svg += `<text x="${x(i) + bw / 2}" y="${H - bottom - b.length * unit - 5}" font-size="11.5" font-weight="600" fill="var(--ink)" text-anchor="middle">${b.length}</text>`;
+      if ((i % 5 === 0 && i < 20) || i === 17) svg += `<text x="${x(i)}" y="${H - bottom + 16}" font-size="11" fill="var(--muted)">${i} s</text>`;
+    });
+    svg += `<text x="${x(20) + bw / 2}" y="${H - bottom + 16}" font-size="11" fill="var(--muted)" text-anchor="middle">ran out</text>`;
+    return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="When people left the iHeart story">${svg}</svg>`;
   }
 
   // ---------- Tap map ----------
@@ -348,14 +407,14 @@
     const yes = v => v ? 'Yes' : '–';
     return `<table><thead><tr><th>Participant</th><th>Group</th><th>Device</th><th>Outcome</th><th title="Taps on the task page until the link">Tries</th><th title="Times the task page was on screen">Visits</th>
       <th>First tap</th><th>Before 1st tap</th><th>Card taps</th><th title="Tapped the card again after it had already sent them away">Card again</th><th title="Wrong taps that sent them to another story">Wrong-way trips</th>
-      <th title="The 20 s story ended by itself and moved on">Story ran out</th><th>Press and hold</th><th>Time to finish</th><th title="Tapped the link while the 3 s end card was showing">Link in end card</th></tr></thead><tbody>
+      <th title="The 20 s story ended by itself and moved on">Story ran out</th><th>Press and hold</th><th>Time to finish</th><th title="The video reached the 3 s end card (17–20 s); × = on how many visits">Saw end card</th><th title="Tapped the link while the 3 s end card was showing">Link in end card</th></tr></thead><tbody>
       ${[...St].sort((a, b) => a.n - b.n).map(s => `<tr tabindex="0" data-row="${esc(s.p)}">
         <td>${D.pid(s)}${s.debug ? '<span class="tag pilot">pilot</span>' : ''}</td><td>${D.vtag(s)}</td>
         <td>${D.device(s.ua)}${D.isDesktop(s) ? '<span class="tag warn">desktop</span>' : ''}</td>
         <td>${esc(OUTCOME[s.outcome])}</td><td>${s.done ? s.doneTry ?? '–' : s.tries.length + ' (no link)'}</td><td>${s.visits}</td>
         <td>${s.firstTry ? esc(name(s.firstTry.element, s.firstTry.part)) : '–'}</td><td>${fmtS(s.firstDelay)}</td>
         <td>${s.cardTaps.length || '–'}</td><td>${yes(s.cardRepeat)}</td><td>${s.trips || '–'}</td><td>${s.autoAdv || '–'}</td><td>${s.holds || '–'}</td>
-        <td>${s.done ? fmtS(s.timeToDone) : '–'}</td><td>${s.done ? yes(s.endcardLink) : '–'}</td></tr>`).join('')}</tbody></table>`;
+        <td>${s.done ? fmtS(s.timeToDone) : '–'}</td><td>${s.ecSaw ? `Yes${s.ecTimes > 1 ? ` ×${s.ecTimes}` : ''}${s.ecFull ? ' · to the end' : ''}` : '–'}</td><td>${s.done ? yes(s.endcardLink) : '–'}</td></tr>`).join('')}</tbody></table>`;
   }
 
   // ---------- After iHeart ----------
@@ -388,6 +447,8 @@
       ['Tapped the sticker card', S => of(S.filter(s => s.cardTaps.length).length, S.length)],
       ['Sticker card was the first tap', S => of(S.filter(s => s.firstTry && s.firstTry.element === 'sticker-card').length, S.length)],
       ['Tried the card again after leaving', S => of(S.filter(s => s.cardRepeat).length, S.length)],
+      ['Saw the end card', S => of(S.filter(s => s.ecSaw).length, S.length)],
+      ['Tapped the link during the end card', S => { const W = S.filter(s => s.ecSaw); return W.length ? of(W.filter(s => s.endcardLink).length, W.length) + ' who saw it' : '–'; }],
       ['Median tries to finish', S => { const m = median(S.filter(s => s.done).map(s => s.doneTry || 1)); return m == null ? '–' : m; }],
       ['Median time to finish', S => fmtS(median(S.filter(s => s.done).map(s => s.timeToDone)))],
       ['Median time before the first tap', S => fmtS(median(S.map(s => s.firstDelay)))],
@@ -407,11 +468,21 @@
     wireDetail(s);
   }
 
+  function ecLine(s){
+    if (!s.started) return '';
+    if (!s.ecSaw) return s.done ? ' They found the link before the end card started.' : ' They never let the video reach the end card (17 s).';
+    const where = `on their ${ord(s.ecFirstVisit)} visit${s.ecTimes > 1 ? ` (${s.ecTimes} times in all)` : ''}`;
+    return ` <b>Saw the end card</b> ${where}${s.ecFull ? ' and watched it to the end' : ''}` +
+      (s.ecAfter === 'during' ? ', and tapped the link while it showed.' : s.ecAfter === 'later' ? ', then found the link on a later visit.' : ', but never tapped the link.');
+  }
   function narrative(s){
     if (s.outcome === 'none') return 'Opened the link but never tapped “Tap to start”.';
+    return narrative0(s) + ecLine(s);
+  }
+  function narrative0(s){
     const DID = {next:'sent them to the next story', prev:'sent them back to the previous story', restart:'restarted the story', pause:'paused the story', nothing:'did nothing'};
     const firstWhat = s.firstTry ? `Their first tap was the <b>${esc(lower1(name(s.firstTry.element, s.firstTry.part)))}</b>${DID[s.firstTry.result] ? `, which ${DID[s.firstTry.result]}` : ''}. ` : 'They never tapped the task page. ';
-    if (s.done) return (s.outcome === 'first' ? '' : firstWhat) + `Finished on their <b>${ord(s.doneTry || 1)} try</b>, during their <b>${ord(s.doneVisit || 1)} visit</b> to the task page, <b>${fmtS(s.timeToDone)}</b> after starting${s.endcardLink ? ', while the end card was showing' : ''}.`;
+    if (s.done) return (s.outcome === 'first' ? '' : firstWhat) + `Finished on their <b>${ord(s.doneTry || 1)} try</b>, during their <b>${ord(s.doneVisit || 1)} visit</b> to the task page, <b>${fmtS(s.timeToDone)}</b> after starting.`;
     return firstWhat + `They <b>didn’t finish</b>: ${s.tries.length} ${s.tries.length === 1 ? 'try' : 'tries'} over ${s.visits} ${s.visits === 1 ? 'visit' : 'visits'}, then left the page after ${fmtS(s.lastActive)}.`;
   }
 
@@ -422,6 +493,7 @@
       ['Time to finish', s.done ? fmtS(s.timeToDone) : '–', s.done ? 'from “Tap to start”' : 'didn’t finish'],
       ['Sticker card taps', s.cardTaps.length, s.cardRepeat ? 'tried it again after leaving' : s.cardTaps.length ? `on ${s.cardVisits} ${s.cardVisits === 1 ? 'visit' : 'visits'}` : ''],
       ['Before the first tap', fmtS(s.firstDelay), 'first glance'],
+      ['End card', s.ecSaw ? (s.ecFull ? 'Watched it all' : 'Saw it') : 'Didn’t reach it', s.ecSaw ? (s.ecAfter === 'during' ? 'tapped the link during it' : s.ecAfter === 'later' ? 'found the link later' : 'never tapped the link') : s.done ? 'found the link before 17 s' : 'tapped away before 17 s'],
       ['Wrong-way trips', s.trips, [s.autoAdv ? `story ran out ×${s.autoAdv}` : '', s.holds ? `press and hold ×${s.holds}` : ''].filter(Boolean).join(' · ')]];
     return `<div class="phead">
         <div><h2>${esc(s.p)} ${D.vtag(s)}</h2>
@@ -445,6 +517,11 @@
     const step = maxMs > 120000 ? 30 : maxMs > 60000 ? 20 : maxMs > 30000 ? 10 : 5;
     for (let t = 0; t <= maxMs / 1000; t += step) g += `<line x1="${x(t*1000)}" y1="6" x2="${x(t*1000)}" y2="${H - 18}" stroke="#eceef1"/><text x="${x(t*1000)}" y="${H - 4}" font-size="11" fill="var(--faint)" text-anchor="middle">${t}s</text>`;
     s.segments.forEach(seg => { g += `<rect x="${x(seg.t0)}" y="18" width="${Math.max(1, x(seg.t1) - x(seg.t0))}" height="18" rx="3" fill="${STORY_COLOR[seg.kind]}"><title>${STORY_LABEL[seg.kind]}: ${fmtS(seg.t0)}–${fmtS(seg.t1)}</title></rect>`; });
+    // End card on screen: a red line under the visits that reached 17 s (placed by the clock, so pauses can shift it a little)
+    const mains = s.segments.filter(g => g.kind === 'main');
+    (s.ecVisits || []).filter(v => v.saw).forEach(v => { const seg = mains[v.v - 1]; if (!seg) return;
+      const a = Math.min(seg.t1, seg.t0 + 17000), b = Math.max(a + 300, Math.min(seg.t1, seg.t0 + 20000));
+      g += `<rect x="${x(a)}" y="39" width="${Math.max(3, x(b) - x(a))}" height="4" rx="2" fill="var(--link)"><title>End card on screen (visit ${v.v})</title></rect>`; });
     s.taps.forEach(t => {
       if (t.onTask && t.element === 'attribution-link') g += `<rect x="${x(t.t_ms) - 7}" y="20" width="14" height="14" transform="rotate(45 ${x(t.t_ms)} 27)" fill="var(--link)" stroke="#fff" stroke-width="2"><title>Tapped the link at ${fmtS(t.t_ms)}</title></rect>`;
       else g += `<rect x="${x(t.t_ms) - 1.5}" y="12" width="3" height="30" rx="1.5" fill="#fff" stroke="var(--ink)" stroke-width=".8"><title>${esc(name(t.element, t.part))} at ${fmtS(t.t_ms)}</title></rect>`;
@@ -452,7 +529,7 @@
     });
     const kinds = [...new Set(s.segments.map(g => g.kind))];
     return `<div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:560px" role="img" aria-label="Journey">${g}</svg></div>
-      <div class="legend">${kinds.map(k => `<span><i class="sqr" style="background:${STORY_COLOR[k]}"></i>${esc(STORY_LABEL[k])}</span>`).join('')}</div>`;
+      <div class="legend">${kinds.map(k => `<span><i class="sqr" style="background:${STORY_COLOR[k]}"></i>${esc(STORY_LABEL[k])}</span>`).join('')}${s.ecSaw ? '<span><i class="sqr" style="background:var(--link);height:4px"></i>End card on screen</span>' : ''}</div>`;
   }
 
   // Phone with numbered taps + the step list, both filtered by visit
@@ -509,6 +586,7 @@
     s.events.forEach(e => {
       let text = null;
       if (e.type === 'nav_auto' && e.screen === 'story') text = 'The story ran out → moved to the next story';
+      else if (e.type === 'endcard_shown') text = 'The end card started (17 s into the video)';
       else if (e.type === 'app_opened') text = '<b style="color:var(--link)">Landed in the iHeart app</b>';
       else if (e.type === 'page_hidden') text = 'Left the page';
       else { const k = Object.keys(APP).find(k => e.type === k || e.type.startsWith(k + '_')); if (k) text = 'In iHeart: ' + APP[k]; }
