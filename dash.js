@@ -6,6 +6,7 @@ window.Dash = (() => {
   const VERSIONS = ['A', 'B', 'C', 'D'];
   const POLL_MS = 10000, STORY_S = 20, ENDCARD_FROM = 17, LEFT_ZONE = 125;
   const CARD = {x:24, y:530, w:328, h:80};   // sticker card in the 375×812 frame (story top 48 + card top 482)
+  const CARD_B = {x:24, y:529, w:331, h:91}; // Group B: white card, 64 px art, 2-line title, show name
   const CARD_D = {x:27, y:555, w:320, h:60}; // Group D: show art + show name + title on the video (no white card)
 
   // ---------- Labels ----------
@@ -331,6 +332,7 @@ window.Dash = (() => {
       ['sticker-card','iheart-logo',[300,342],[539,554],2], ['background-video','center',[140,240],[200,440],3], ['background-video','right-third',[262,360],[150,460],2],
       ['background-video','left-third',[15,115],[150,460],1], ['username','',[62,110],[66,77],1], ['avatar','',[16,42],[66,92],1], ['action-send','',[214,236],[734,752],1]];
     // Group D has no white card: its card taps land on the art / show name / title over the video
+    const WRONG_B = {'title':[112,338,557,591], 'show-art':[36,100,543,606], 'content-type':[112,258,541,554], 'iheart-logo':[295,341,542,553]};
     const WRONG_D = {'title':[95,339,583,615], 'show-art':[27,87,555,615], 'content-type':[95,300,555,579], 'iheart-logo':[95,300,555,579]};
     const pickWrong = () => { let r = rnd() * WRONG.reduce((a, w) => a + w[4], 0), i = 0; while ((r -= WRONG[i][4]) > 0) i++; return WRONG[i]; };
     const UA = ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X)', 'Mozilla/5.0 (Linux; Android 15; Pixel 8)', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)'];
@@ -368,7 +370,9 @@ window.Dash = (() => {
           if (rnd() < .2) act('app_mute');
           t += between(8000, 50000); ev('page_hidden'); done = true; break;
         }
-        let w = pickWrong(); if (v === 'D' && w[0] === 'sticker-card') { const z = WRONG_D[w[1]]; w = [w[0], ['content-type','iheart-logo'].includes(w[1]) ? 'show-name' : w[1], [z[0], z[1]], [z[2], z[3]]]; }
+        let w = pickWrong();
+        if (v === 'B' && w[0] === 'sticker-card') { const z = WRONG_B[w[1]]; w = [w[0], w[1], [z[0], z[1]], [z[2], z[3]]]; }
+        if (v === 'D' && w[0] === 'sticker-card') { const z = WRONG_D[w[1]]; w = [w[0], ['content-type','iheart-logo'].includes(w[1]) ? 'show-name' : w[1], [z[0], z[1]], [z[2], z[3]]]; }
         const x = between(...w[2]), y = between(...w[3]), dir = x < LEFT_ZONE ? 'prev' : 'next';
         tap(w[0], w[1], x, y); ev(dir === 'prev' ? 'nav_prev' : 'nav_next'); screen = 'story-' + dir; t += between(1200, 4000);
         if (tries >= maxTries) break;
@@ -384,7 +388,7 @@ window.Dash = (() => {
     return {taps, events};
   }
 
-  return {TARGET, VERSIONS, STORY_S, ENDCARD_FROM, LEFT_ZONE, CARD, CARD_D, AREAS, CARD_PARTS, OUTCOME, OUT_SHORT, OUT_COLOR, RESULT,
+  return {TARGET, VERSIONS, STORY_S, ENDCARD_FROM, LEFT_ZONE, CARD, CARD_B, CARD_D, AREAS, CARD_PARTS, OUTCOME, OUT_SHORT, OUT_COLOR, RESULT,
     cat, name, esc, median, fmtS, ord, people, when, device, isDesktop, playerActions, sq, pid, vtag, state, start, rerender, openPerson, wirePeople, setHash,
     build, cfg, store, sampleData};
 })();

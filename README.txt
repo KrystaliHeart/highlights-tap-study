@@ -2,6 +2,7 @@ Highlights share – tap study prototype + live results
 
 FILES
 - index.html ............ the final test, version A (realistic Instagram: left = previous story, right = next story)
+- version-b.html ........ the same test, Group B (white card with show name). Generated from index.html.
 - version-d.html ........ the same test, Group D (show info on the video instead of the white card). Generated from index.html.
 - results.html .......... live results dashboard for the final test (for you)
 - manage.html ........... remove / restore participants, clear all data (opened with Manage on the dashboard)
@@ -26,6 +27,7 @@ ONE-TIME SETUP (about 10 minutes)
 
 USING IT
 - Test link for participants:  https://krystaliheart.github.io/highlights-tap-study/  (Group A)
+                                https://krystaliheart.github.io/highlights-tap-study/version-b.html  (Group B)
                                 https://krystaliheart.github.io/highlights-tap-study/version-d.html  (Group D)
 - Your dashboard:               https://krystaliheart.github.io/highlights-tap-study/results.html
 - Archived Link A:              https://krystaliheart.github.io/highlights-tap-study/archive/link-a.html

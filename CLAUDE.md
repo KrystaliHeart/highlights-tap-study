@@ -21,14 +21,18 @@ In Meta's setup, only that attribution link opens iHeartRadio; the sticker is ju
   `window.STUDY_VERSION` (default `"A"`, set in `index.html`) picks the version; it's on `<body data-version>`
   so CSS can switch the card. Session codes are `VA-…`, `VB-…`, `VC-…`, `VD-…`. Older `HB-…` sessions count
   as version A.
+- **Group B** (`version-b.html`, Figma frame "Option C" 20108:109251): white card (radius 8, shadow), 64 px show art,
+  HIGHLIGHTS · 2 min 22 sec + iHeart logo row, 2-line title, "The Breakfast Club" (`.sticker-b`, shown only when
+  `body[data-version="B"]`). `data-el="sticker-card"`, parts show-art / content-type / iheart-logo / title / show-name;
+  frame coords x 24–355, y 529–620 (`CARD_B` / `CARD_ZONES_B`).
 - **Group D** (`version-d.html`, Figma "Option D" 20108:109123): no white card. The show art (60×60), "The Breakfast
   Club" (Open Sans 600 16px) and the title (Open Sans 12px, 2 lines) sit on the video over a dark bottom fade
   (`.botgrad`, `.sticker-d`, shown only when `body[data-version="D"]`). Still `data-el="sticker-card"`, parts
   `show-art` / `show-name` / `title`; frame coords x 27–347, y 555–615.
-  `version-d.html` is **generated** from `index.html` (only the STUDY_VERSION line differs). After any edit to
-  `index.html`, regenerate it:
+  `version-b.html` and `version-d.html` are **generated** from `index.html` (only the STUDY_VERSION line differs).
+  After any edit to `index.html`, regenerate both (change D/d to B/b for the other):
   `sed 's|window.STUDY_VERSION = window.STUDY_VERSION \|\| "A";|window.STUDY_VERSION = "D"; /* version-d.html: generated from index.html, do not edit by hand */|' index.html > version-d.html`
-  B and C: not designed yet; make `version-b.html` / `version-c.html` the same way.
+  C: not designed yet; make `version-c.html` the same way (it uses A's card and background until then).
 - **Link A – archived** in `archive/link-a.html` (frozen copy, `<base href="../">` so it loads
   assets and `config.js` from the root; git tag `link-a-final`). Taps anywhere except the link do
   nothing. Session codes `HA-`; old `HL-` sessions are Link A data from before the split.
@@ -161,7 +165,7 @@ prototype → Google Apps Script web app → Google Sheet "Highlights_Share_Tap 
 - `dash.js` = data (sessions, visits, tries, what each tap did, P numbering), chrome, CSV, sample data
   (A/B/C sample sessions, some give up, one never starts). `results.html` = rendering. `dash.css` = styles.
 - `assets/story-bg.jpg` is a screenshot of the current story page (375×812 @2x) so taps line up with it.
-  Retake it if the story layout changes. `assets/story-bg-d.jpg` is the same for Group D (taken with headless Chrome at
+  Retake it if the story layout changes. `assets/story-bg-b.jpg` / `assets/story-bg-d.jpg` are the same for Groups B / D (taken with headless Chrome at
   375×812 @2x, video paused at 6 s); the dashboard picks the background per group (`bgOf`), and on the All tab with
   several groups it shows A's page with a note. Section 03 draws Group D's show info from a crop of that image
   (`CARD_D` / `CARD_ZONES_D`), with one drawing per layout on the All tab.
@@ -196,7 +200,7 @@ prototype → Google Apps Script web app → Google Sheet "Highlights_Share_Tap 
 - Participant links are hosted on **GitHub Pages** from the personal public repo
   `KrystaliHeart/highlights-tap-study` (this folder is that repo's checkout, branch `main`).
   iHeart's GitHub org only allows private repos, so Pages can't serve public links from there.
-  Test link (version A): `https://krystaliheart.github.io/highlights-tap-study/`, Group D: `…/version-d.html`, dashboard `…/results.html`;
+  Test link (version A): `https://krystaliheart.github.io/highlights-tap-study/`, Group B: `…/version-b.html`, Group D: `…/version-d.html`, dashboard `…/results.html`;
   archived Link A at `…/archive/link-a.html` and `…/archive/results-a.html`.
   Pages rebuilds about a minute after a push.
 - **While the project is running, push every change to the personal repo only** (commit in this

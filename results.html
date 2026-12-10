@@ -23,7 +23,7 @@
 <script src="dash.js"></script>
 <script>
 (() => {
-  const D = Dash, {esc, fmtS, median, name, ord, people, OUT_COLOR, OUTCOME, AREAS, CARD, CARD_D, CARD_PARTS, RESULT, LEFT_ZONE, TARGET, VERSIONS} = D;
+  const D = Dash, {esc, fmtS, median, name, ord, people, OUT_COLOR, OUTCOME, AREAS, CARD, CARD_B, CARD_D, CARD_PARTS, RESULT, LEFT_ZONE, TARGET, VERSIONS} = D;
   const st = D.state;
   const ui = {mapTap:'1', cardView:'heat', personVisit:'all'};
   const STORY_LABEL = {main:'Task page (iHeart story)', prev:'Previous story', next:'Next story', app:'iHeart app'};
@@ -266,7 +266,10 @@
 
   // ---------- Tap map ----------
   // Story page screenshot per group (Group D's task page has no white card)
-  const bgOf = v => v === 'D' ? 'assets/story-bg-d.jpg' : 'assets/story-bg.jpg';
+  // Groups B and D have their own task page; C uses A's until it's designed
+  const bgOf = v => v === 'B' ? 'assets/story-bg-b.jpg' : v === 'D' ? 'assets/story-bg-d.jpg' : 'assets/story-bg.jpg';
+  const layoutOf = v => v === 'B' || v === 'D' ? v : 'A';
+  const LAYOUT_NAME = {A:'white card', B:'white card with show name', D:'show info on the video'};
   function zoneLayer(){
     return `<rect x="0" y="48" width="${LEFT_ZONE}" height="665" fill="var(--sPrev)" fill-opacity=".2"/>` +
       `<rect x="${LEFT_ZONE}" y="48" width="${375 - LEFT_ZONE}" height="665" fill="var(--sNext)" fill-opacity=".14"/>` +
@@ -296,7 +299,7 @@
       : k === '1' ? 'The first thing each person tapped on the story: their first-glance guess.'
       : `What people tried next, usually after a wrong tap moved them to another story and they came back.${already || left ? ` Not included: ${[already ? `${people(already)} who had already found the link` : '', left ? `${people(left)} who stopped before tapping again` : ''].filter(Boolean).join(' and ')}.` : ''}`;
     const vs = [...new Set(St.map(s => s.version))], bgV = vs.length === 1 ? vs[0] : 'A';
-    const bgNote = vs.length > 1 && vs.includes('D') ? '<p class="smalln" style="max-width:280px;margin-top:6px">The background shows Group A’s page. Group D has no white card; pick the Group D tab to see its own page.</p>' : '';
+    const bgNote = new Set(vs.map(layoutOf)).size > 1 ? '<p class="smalln" style="max-width:280px;margin-top:6px">The background shows Group A’s page. Other groups’ cards sit in slightly different places; pick a group tab to see its own page.</p>' : '';
     el.innerHTML = `<div class="mapctl"><div class="seg" role="group" aria-label="Which tap">${tapBtns.map(([v, l]) => `<button data-mt="${v}" aria-pressed="${k === v}">${l}</button>`).join('')}</div></div>
       <div class="grid g2w">
         <div><div class="phone"><img src="${bgOf(bgV)}" alt=""><svg viewBox="0 0 375 812" preserveAspectRatio="none" role="img" aria-label="Tap map">${zoneLayer()}${dots}</svg></div>
@@ -313,7 +316,7 @@
   }
 
   // ---------- Sticker card close-up ----------
-  // Group A's card (and Group D's show info), drawn from the prototype's layout (same 375×812 coordinates as the taps)
+  // Group A's card is drawn from the prototype's layout; Groups B and D use a crop of their page screenshot (same 375×812 coordinates as the taps)
   const CARD_ZONES = [['show-art',36,542,56,56],['content-type',104,545,180,13],['iheart-logo',290,546,47,11],['title',104,560,234,34]];
   const cardArt = id => `<clipPath id="${id}a"><rect x="36" y="542" width="56" height="56" rx="10"/></clipPath>
       <rect x="${CARD.x}" y="${CARD.y}" width="${CARD.w}" height="${CARD.h}" rx="16" fill="#fff" stroke="#d3d6db"/>
@@ -325,11 +328,12 @@
   let svgN = 0;
   // Group D: no white card; the show art, show name and title sit on the video, so draw them on a crop of Group D's page
   const CARD_ZONES_D = [['show-art',27,555,60,60],['show-name',95,555,244,24],['title',95,583,244,32]];
-  const cardArtD = () => `<image href="assets/story-bg-d.jpg" x="0" y="0" width="375" height="812" preserveAspectRatio="none"/>`;
+  const CARD_ZONES_B = [['show-art',36,542.5,64,64],['content-type',112,541,146,13],['iheart-logo',295,542,46,11],['title',112,557,226,34],['show-name',112,594,229,14]];
+  const cardShot = v => `<image href="${bgOf(v)}" x="0" y="0" width="375" height="812" preserveAspectRatio="none"/>`;
   function cardSvg(pts, mode, numbered, layout = 'A'){
-    const d = layout === 'D', C = d ? CARD_D : CARD, Z = d ? CARD_ZONES_D : CARD_ZONES, zc = d ? '#fff' : '#5f6570';
+    const d = layout === 'D', b = layout === 'B', C = d ? CARD_D : b ? CARD_B : CARD, Z = d ? CARD_ZONES_D : b ? CARD_ZONES_B : CARD_ZONES, zc = d ? '#fff' : '#5f6570';
     const id = 'c' + (++svgN), pad = d ? 10 : 6, vb = `${C.x - pad} ${C.y - pad} ${C.w + pad*2} ${C.h + pad*2}`;
-    let g = `<defs><filter id="${id}b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter></defs>${d ? cardArtD() : cardArt(id)}` +
+    let g = `<defs><filter id="${id}b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter></defs>${d || b ? cardShot(layout) : cardArt(id)}` +
       Z.map(([k, x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="none" stroke="${zc}" stroke-opacity="${d ? '.55' : '.35'}" stroke-dasharray="2 2" stroke-width=".6"/>`).join('');
     if (mode === 'heat') g += `<g filter="url(#${id}b)">${pts.map(({t}) => `<circle cx="${t.x}" cy="${t.y}" r="9" fill="#c6002b" fill-opacity=".32"/>`).join('')}</g>` +
       pts.map(({s, t}) => `<circle cx="${t.x}" cy="${t.y}" r="1.8" fill="#15171c"><title>${esc(s.p)} · ${esc(CARD_PARTS[t.part || ''] || t.part)}</title></circle>`).join('');
@@ -361,10 +365,11 @@
         <div class="tile"><small>Card taps in all</small><b>${pts.length}</b><span>${T.length ? `${avgTaps} per person who tapped it` : ''}</span></div>
       </div>
       <div class="panel"><div class="ctrls"><h3 style="margin-right:auto">Where on the card they tapped</h3><div class="seg">${[['heat','Heat map'],['dots','Participant dots']].map(([k, l]) => `<button data-cv="${k}" aria-pressed="${ui.cardView === k}">${l}</button>`).join('')}</div></div>
-        ${(() => { const L = [...new Set(St.map(s => s.version === 'D' ? 'D' : 'A'))].sort();
+        ${(() => { const L = [...new Set(St.map(s => layoutOf(s.version)))].sort();
           if (L.length === 1) return cardSvg(pts, ui.cardView, false, L[0]);
-          return L.map(l => `<div class="lbl" style="margin-top:10px">${l === 'D' ? 'Group D (show info on the video)' : 'Groups A–C (white card)'}</div>` +
-            cardSvg(pts.filter(({s}) => (s.version === 'D') === (l === 'D')), ui.cardView, false, l)).join(''); })()}
+          return L.map(l => { const G = [...new Set(St.filter(s => layoutOf(s.version) === l).map(s => s.version))].sort();
+            return `<div class="lbl" style="margin-top:10px">${G.length > 1 ? 'Groups ' + G.join(' and ') : 'Group ' + G[0]} (${LAYOUT_NAME[l]})</div>` +
+              cardSvg(pts.filter(({s}) => layoutOf(s.version) === l), ui.cardView, false, l); }).join(''); })()}
         <div class="grid g3 cardstats">
           <div><div class="lbl">Which part of the card · taps</div>${bars(Object.entries(parts).sort((a, b) => b[1] - a[1]).map(([k, v]) => [CARD_PARTS[k] || k, v]), 'var(--sticker)')}</div>
           <div><div class="lbl">What the tap did · taps</div>${bars(Object.entries(res).sort((a, b) => b[1] - a[1]).map(([k, v]) => [RESULT[k], v]), 'var(--sNext)')}</div>
@@ -520,7 +525,7 @@
         <button class="btn" id="replayBtn">▶ Replay taps</button></div>
         <div class="grid g2w"><div><div class="phone big" id="pPhone"></div><div class="legend" style="max-width:300px">${areaLegend()}</div></div>
           <div><h3>Step by step</h3><p class="sub">Numbers match the dots: try 1, 2, 3… on the task page.</p><ol class="steps" id="pSteps"></ol></div></div></div>
-      ${s.cardTaps.length ? panel('Their taps on the sticker card', 'Numbers are their try numbers.', `<div style="max-width:560px">${cardSvg(s.cardTaps.map(t => ({s, t})), 'dots', true, s.version === 'D' ? 'D' : 'A')}</div>`) : ''}
+      ${s.cardTaps.length ? panel('Their taps on the sticker card', 'Numbers are their try numbers.', `<div style="max-width:560px">${cardSvg(s.cardTaps.map(t => ({s, t})), 'dots', true, layoutOf(s.version))}</div>`) : ''}
       ${s.done ? panel('In the iHeart app', '', `<p style="margin:0">${s.appTime != null ? `Stayed <b>${fmtS(s.appTime)}</b>, then left the page. ` : 'Still in iHeart when the session ended. '}${D.playerActions(s).length ? 'Used the player: ' + D.playerActions(s).map(a => `<span class="act">${esc(a)}</span>`).join(' ') : 'Didn’t use the player controls.'}</p>`) : ''}` : ''}`;
   }
 

@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Story</title>
 <!-- Final test (realistic Instagram). Link A is archived in archive/link-a.html.
-     STUDY_VERSION picks the sticker-card version (A, B, C or D); version-d.html (and later version-b/c.html) is a copy of this page
+     STUDY_VERSION picks the sticker-card version (A, B, C or D); version-b.html / version-d.html (and later version-c.html) are copies of this page
      that sets it to its letter on the line below. Regenerate it after editing this page (see CLAUDE.md). -->
 <script>window.STUDY_MODE = "B"; window.STUDY_VERSION = "D"; /* version-d.html: generated from index.html, do not edit by hand */</script>
 <script src="config.js"></script>
@@ -54,6 +54,21 @@ p{margin:0}
 .attr .ic{width:14px;height:10.6px}
 .attr .txt{font-family:var(--inter);font-weight:500;font-size:13px;letter-spacing:-.13px;line-height:16px;color:#fff;white-space:nowrap}
 .attr .chev{width:8px;height:13px}
+/* Group B (Figma "Option C" frame, 20108:109251): white card, 64 px art, HIGHLIGHTS row + logo, 2-line title, show name */
+.sticker-b{display:none}
+body[data-version="B"] .sticker{display:none}
+body[data-version="B"] .sticker-b{display:flex}
+.sticker-b{position:absolute;left:24px;top:481px;gap:12px;align-items:center;padding:12px 14px 12px 12px;border-radius:8px;background:#fff;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.28)}
+.sticker-b .art{width:64px;height:64px;border-radius:10px;overflow:hidden;flex:none}
+.sticker-b .art img{display:block;width:100%;height:100%;object-fit:cover}
+.sticker-b .meta{display:flex;flex-direction:column;gap:3px;overflow:hidden;flex:none}
+.sticker-b .lab{display:flex;justify-content:space-between;align-items:center;width:229px;overflow:hidden}
+.sticker-b .type{font-family:var(--sf);font-size:11px;line-height:13px;color:#6b6b70;white-space:nowrap}
+.sticker-b .type b{color:#c6002b;font-weight:700}
+.sticker-b .logo{width:46px;height:10.415px;flex:none}
+.sticker-b .logo img{display:block;width:46px;height:10.415px}
+.sticker-b .title{width:226px;font-family:var(--sf);font-weight:600;font-size:14px;line-height:17px;color:#111;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis}
+.sticker-b .show{font-family:var(--sf);font-size:12px;line-height:14px;color:#6b6b70;white-space:nowrap}
 /* Group D (Figma "Option D", 20108:109123): no white card; show art + show name + title on the video over a dark bottom fade */
 .botgrad,.sticker-d{display:none}
 body[data-version="D"] .sticker{display:none}
@@ -233,6 +248,15 @@ body:not(.debug) #dots{display:none}
         <div class="meta">
           <div class="lab"><p class="type" data-part="content-type"><b>HIGHLIGHTS</b> · 2 min 22 sec</p><div class="logo" data-part="iheart-logo"><img src="assets/iheart-logo.svg" alt=""></div></div>
           <p class="title" data-part="title">Busta Rhymes Gets His First Grammy Nominations in 20 Years</p>
+        </div>
+      </div>
+      <!-- Group B only (shown by CSS when body[data-version="B"]) -->
+      <div class="sticker-b" data-el="sticker-card">
+        <div class="art" data-part="show-art"><img src="assets/showart.jpg" alt=""></div>
+        <div class="meta">
+          <div class="lab"><p class="type" data-part="content-type"><b>HIGHLIGHTS</b> · 2 min 22 sec</p><div class="logo" data-part="iheart-logo"><img src="assets/iheart-logo.svg" alt=""></div></div>
+          <p class="title" data-part="title">Busta Rhymes Gets His First Grammy Nominations in 20 Years</p>
+          <p class="show" data-part="show-name">The Breakfast Club</p>
         </div>
       </div>
       <!-- Group D only (shown by CSS when body[data-version="D"]) -->
