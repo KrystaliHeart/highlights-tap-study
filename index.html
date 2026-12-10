@@ -6,12 +6,13 @@
 <meta name="robots" content="noindex">
 <title>Story</title>
 <!-- Final test (realistic Instagram). Link A is archived in archive/link-a.html.
-     STUDY_VERSION picks the sticker-card version (A, B or C); version-b.html / version-c.html set it before this page's script. -->
+     STUDY_VERSION picks the sticker-card version (A, B, C or D); version-d.html (and later version-b/c.html) is a copy of this page
+     that sets it to its letter on the line below. Regenerate it after editing this page (see CLAUDE.md). -->
 <script>window.STUDY_MODE = "B"; window.STUDY_VERSION = window.STUDY_VERSION || "A";</script>
 <script src="config.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--sf:-apple-system,"SF Pro Text",BlinkMacSystemFont,Inter,"Helvetica Neue",Arial,sans-serif;--inter:Inter,-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -53,6 +54,18 @@ p{margin:0}
 .attr .ic{width:14px;height:10.6px}
 .attr .txt{font-family:var(--inter);font-weight:500;font-size:13px;letter-spacing:-.13px;line-height:16px;color:#fff;white-space:nowrap}
 .attr .chev{width:8px;height:13px}
+/* Group D (Figma "Option D", 20108:109123): no white card; show art + show name + title on the video over a dark bottom fade */
+.botgrad,.sticker-d{display:none}
+body[data-version="D"] .sticker{display:none}
+body[data-version="D"] .botgrad{display:block}
+body[data-version="D"] .sticker-d{display:flex}
+.botgrad{position:absolute;left:2px;top:468px;width:375px;height:197px;background:linear-gradient(180deg,rgba(0,0,0,0) 0.368%,rgba(0,0,0,.52) 12.394%,#000 99.644%);pointer-events:none}
+.sticker-d{position:absolute;left:27px;top:507px;width:320px;padding-right:8px;gap:8px;align-items:center;cursor:default}
+.sticker-d .art{width:60px;height:60px;flex:none;border-radius:7.5px;overflow:hidden;background:#fff;box-shadow:0 1.25px 3.75px rgba(0,0,0,.15)}
+.sticker-d .art img{display:block;width:100%;height:100%;object-fit:cover;border-radius:6px}
+.sticker-d .meta{flex:1 0 0;min-width:1px;display:flex;flex-direction:column;gap:4px;justify-content:center;font-family:"Open Sans",sans-serif;color:#fff}
+.sticker-d .name{font-weight:600;font-size:16px;line-height:24px;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sticker-d .title{font-weight:400;font-size:12px;line-height:16px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .sticker{position:absolute;left:24px;top:482px;width:328px;display:flex;gap:12px;align-items:center;padding:12px 14px 12px 12px;border-radius:16px;background:#fff;overflow:hidden}
 .sticker .art{width:56px;height:56px;border-radius:10px;overflow:hidden;flex:none}
 .sticker .art img{width:100%;height:100%;object-fit:cover}
@@ -222,6 +235,15 @@ body:not(.debug) #dots{display:none}
           <p class="title" data-part="title">Busta Rhymes Gets His First Grammy Nominations in 20 Years</p>
         </div>
       </div>
+      <!-- Group D only (shown by CSS when body[data-version="D"]) -->
+      <div class="botgrad"></div>
+      <div class="sticker-d" data-el="sticker-card">
+        <div class="art" data-part="show-art"><img src="assets/showart.jpg" alt=""></div>
+        <div class="meta">
+          <p class="name" data-part="show-name">The Breakfast Club</p>
+          <p class="title" data-part="title">The Busta Rhymes Gets His First Grammy Nominations in 20 Years</p>
+        </div>
+      </div>
     </div>
     <!-- Link B only: HelloTester's earlier story (1 of 2) -->
     <div class="story alt" id="storyPrev" data-el="prev-story">
@@ -341,8 +363,8 @@ body:not(.debug) #dots{display:none}
   const pilot = debug || /pilot/i.test(location.hash);
   if (debug) { document.body.classList.add('debug'); if (innerWidth >= 900) document.body.classList.add('dbgopen'); }
   document.getElementById('dbgToggle').addEventListener('click', () => document.body.classList.toggle('dbgopen'));
-  // Version of the sticker card (A/B/C). Session codes: VA-…, VB-…, VC-… (archived Link A: HA-…)
-  const VERSION = (/^[ABC]$/.test(window.STUDY_VERSION || '') ? window.STUDY_VERSION : 'A');
+  // Version of the sticker card (A/B/C/D). Session codes: VA-…, VB-…, VC-…, VD-… (archived Link A: HA-…)
+  const VERSION = (/^[ABCD]$/.test(window.STUDY_VERSION || '') ? window.STUDY_VERSION : 'A');
   document.body.dataset.version = VERSION;
   const code = (MODE === 'B' ? 'V' + VERSION + '-' : 'HA-') + Math.floor(1000 + Math.random()*9000) + String.fromCharCode(65 + Math.floor(Math.random()*26));
   const session = {

@@ -3,9 +3,10 @@
    Plain JS, no libraries. results.html calls Dash.start({render}). */
 window.Dash = (() => {
   const TARGET = 6;                 // planned participants per version
-  const VERSIONS = ['A', 'B', 'C'];
+  const VERSIONS = ['A', 'B', 'C', 'D'];
   const POLL_MS = 10000, STORY_S = 20, ENDCARD_FROM = 17, LEFT_ZONE = 125;
   const CARD = {x:24, y:530, w:328, h:80};   // sticker card in the 375×812 frame (story top 48 + card top 482)
+  const CARD_D = {x:27, y:555, w:320, h:60}; // Group D: show art + show name + title on the video (no white card)
 
   // ---------- Labels ----------
   const AREAS = {
@@ -24,10 +25,10 @@ window.Dash = (() => {
     'action-more':'More button','action-bar-empty':'Bottom bar (empty)','home-indicator':'Home bar','story-empty':'Empty area',
     'outside-phone-frame':'Outside the phone','unknown':'Unknown','prev-story':'Previous story','next-story':'Next story','reply-bar':'Reply bar'
   };
-  const PARTS = {'left-third':'left side','right-third':'right side','center':'center','title':'title','show-art':'show art',
+  const PARTS = {'left-third':'left side','right-third':'right side','center':'center','title':'title','show-art':'show art','show-name':'show name',
     'content-type':'“HIGHLIGHTS” label','iheart-logo':'iHeart logo','icon':'icon','text':'text','chevron':'arrow','right':'right side',
     'send-message':'message field','like':'like','send':'send'};
-  const CARD_PARTS = {'title':'Title','show-art':'Show art','content-type':'“HIGHLIGHTS” label','iheart-logo':'iHeart logo','':'Card background'};
+  const CARD_PARTS = {'title':'Title','show-art':'Show art','content-type':'“HIGHLIGHTS” label','iheart-logo':'iHeart logo','show-name':'Show name','':'Card background'};
   const OUTCOME = {first:'Finished on the 1st try', later:'Finished after more tries', never:'Didn’t finish', none:'Opened the link, didn’t start'};
   const OUT_SHORT = {first:'1st try', later:'more tries', never:'didn’t finish', none:'didn’t start'};
   const OUT_COLOR = {first:'var(--first)', later:'var(--later)', never:'var(--never)', none:'var(--none)'};
@@ -48,7 +49,7 @@ window.Dash = (() => {
   const ord = n => n + (n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th');
   const people = n => n === 1 ? '1 person' : n + ' people';
   const when = iso => iso ? new Date(iso).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}) : '–';
-  const versionOf = id => /^V[ABC]-/.test(id) ? id[1] : id.startsWith('HB-') ? 'A' : null; // HB- = final test before versions; HA-/HL- = archived Link A
+  const versionOf = id => /^V[ABCD]-/.test(id) ? id[1] : id.startsWith('HB-') ? 'A' : null; // HB- = final test before versions; HA-/HL- = archived Link A
 
   // ---------- State ----------
   // version = the group tab (all/A/B/C); person = the participant picked in the side list (null = "All")
@@ -288,7 +289,7 @@ window.Dash = (() => {
     poll();
   }
 
-  // ---------- Sample data: made-up sessions for versions A, B and C, shown only until a Sheet is connected ----------
+  // ---------- Sample data: made-up sessions for versions A, B, C and D, shown only until a Sheet is connected ----------
   function sampleData(){
     let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const between = (a, b) => a + rnd() * (b - a);
@@ -299,11 +300,13 @@ window.Dash = (() => {
       ['sticker-card','title',[112,340],[560,596],7], ['sticker-card','show-art',[38,90],[544,596],3], ['sticker-card','content-type',[112,215],[542,554],1],
       ['sticker-card','iheart-logo',[300,342],[539,554],2], ['background-video','center',[140,240],[200,440],3], ['background-video','right-third',[262,360],[150,460],2],
       ['background-video','left-third',[15,115],[150,460],1], ['username','',[62,110],[66,77],1], ['avatar','',[16,42],[66,92],1], ['action-send','',[214,236],[734,752],1]];
+    // Group D has no white card: its card taps land on the art / show name / title over the video
+    const WRONG_D = {'title':[95,339,583,615], 'show-art':[27,87,555,615], 'content-type':[95,300,555,579], 'iheart-logo':[95,300,555,579]};
     const pickWrong = () => { let r = rnd() * WRONG.reduce((a, w) => a + w[4], 0), i = 0; while ((r -= WRONG[i][4]) > 0) i++; return WRONG[i]; };
     const UA = ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X)', 'Mozilla/5.0 (Linux; Android 15; Pixel 8)', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)'];
     // [version, base chance of tapping the link on a try, most tries before giving up]
     // (a base of 0 = never finds the link)
-    const PLAN = [['A',.6,4,true],['B',0,3,true],['A',.25,6],['A',0,5],['B',.5,6],['A',.2,8],['C',.3,6],['B',.35,5],['A',.55,6],['C',0,4],['B',.25,7],['A',.15,6],['B',.45,6],['C',.4,6],['A',0,7],['C',.2,5]];
+    const PLAN = [['A',.6,4,true],['B',0,3,true],['A',.25,6],['A',0,5],['B',.5,6],['A',.2,8],['C',.3,6],['B',.35,5],['A',.55,6],['C',0,4],['B',.25,7],['A',.15,6],['B',.45,6],['C',.4,6],['A',0,7],['C',.2,5],['D',.45,6],['D',.2,6],['D',0,5],['D',.6,4]];
     PLAN.forEach(([v, base, maxTries, pilot = false], i) => {
       const id = 'V' + v + '-' + code(), at = new Date(now - (PLAN.length + 1 - i) * 29 * 60000).toISOString();
       const ua = i === 9 ? UA[2] : rnd() > .2 ? UA[0] : UA[1];
@@ -332,7 +335,8 @@ window.Dash = (() => {
           if (rnd() < .2) act('app_mute');
           t += between(8000, 50000); ev('page_hidden'); done = true; break;
         }
-        const w = pickWrong(), x = between(...w[2]), y = between(...w[3]), dir = x < LEFT_ZONE ? 'prev' : 'next';
+        let w = pickWrong(); if (v === 'D' && w[0] === 'sticker-card') { const z = WRONG_D[w[1]]; w = [w[0], ['content-type','iheart-logo'].includes(w[1]) ? 'show-name' : w[1], [z[0], z[1]], [z[2], z[3]]]; }
+        const x = between(...w[2]), y = between(...w[3]), dir = x < LEFT_ZONE ? 'prev' : 'next';
         tap(w[0], w[1], x, y); ev(dir === 'prev' ? 'nav_prev' : 'nav_next'); screen = 'story-' + dir; t += between(1200, 4000);
         if (tries >= maxTries) break;
         if (dir === 'next') { tap('next-story', 'left-third', between(25, 110), between(250, 600)); ev('nav_prev'); }
@@ -347,7 +351,7 @@ window.Dash = (() => {
     return {taps, events};
   }
 
-  return {TARGET, VERSIONS, STORY_S, ENDCARD_FROM, LEFT_ZONE, CARD, AREAS, CARD_PARTS, OUTCOME, OUT_SHORT, OUT_COLOR, RESULT,
+  return {TARGET, VERSIONS, STORY_S, ENDCARD_FROM, LEFT_ZONE, CARD, CARD_D, AREAS, CARD_PARTS, OUTCOME, OUT_SHORT, OUT_COLOR, RESULT,
     cat, name, esc, median, fmtS, ord, people, when, device, isDesktop, playerActions, sq, pid, vtag, state, start, rerender, openPerson, wirePeople, setHash,
     build, cfg, store, sampleData};
 })();

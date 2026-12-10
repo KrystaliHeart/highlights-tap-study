@@ -2,6 +2,7 @@ Highlights share – tap study prototype + live results
 
 FILES
 - index.html ............ the final test, version A (realistic Instagram: left = previous story, right = next story)
+- version-d.html ........ the same test, Group D (show info on the video instead of the white card). Generated from index.html.
 - results.html .......... live results dashboard for the final test (for you)
 - manage.html ........... remove / restore participants, clear all data (opened with Manage on the dashboard)
 - b.html, results-b.html  redirects so old Link B links keep working
@@ -24,16 +25,17 @@ ONE-TIME SETUP (about 10 minutes)
 6. Push the folder to the GitHub repo KrystaliHeart/highlights-tap-study. GitHub Pages publishes it about a minute later.
 
 USING IT
-- Test link for participants:  https://krystaliheart.github.io/highlights-tap-study/
+- Test link for participants:  https://krystaliheart.github.io/highlights-tap-study/  (Group A)
+                                https://krystaliheart.github.io/highlights-tap-study/version-d.html  (Group D)
 - Your dashboard:               https://krystaliheart.github.io/highlights-tap-study/results.html
 - Archived Link A:              https://krystaliheart.github.io/highlights-tap-study/archive/link-a.html
                                 https://krystaliheart.github.io/highlights-tap-study/archive/results-a.html
 - Planned: 6 participants per version (A now; B and C later). The dashboard numbers people P1, P2… in the order
-  they opened the link. Tabs at the top: All / Group A / Group B / Group C. Under each tab, the side list has
+  they opened the link. Tabs at the top: All / Group A / Group B / Group C / Group D. Under each tab, the side list has
   "All" (the summary) and P1, P2… (one participant at a time).
   First time: click Settings, paste the same /exec URL and your dashboard key. It refreshes every 10 seconds.
 - Without a key the dashboard shows only sample data; the key keeps the real data private.
-- Each participant's start screen shows a session code: VA-… / VB-… / VC-… for versions A/B/C (HB-… = version A before versions existed; HA-… / HL-… = archived Link A). It appears in their UserTesting
+- Each participant's start screen shows a session code: VA-… / VB-… / VC-… / VD-… for versions A/B/C/D (HB-… = version A before versions existed; HA-… / HL-… = archived Link A). It appears in their UserTesting
   recording and matches the Session column in the dashboard.
 - Pilot sessions: send pilot participants the test link with #pilot at the end
   (https://krystaliheart.github.io/highlights-tap-study/#pilot). It looks exactly like the real test.

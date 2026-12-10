@@ -17,11 +17,18 @@ In Meta's setup, only that attribution link opens iHeartRadio; the sticker is ju
   There is one story before (HelloTester's earlier "sunday reset ☕️" text story, 5 s) and one
   after (another account, "nina.lee", "rainy day plans" text story, 5 s, with a "Send message"
   reply bar). Measures real-world first-try success. The mode-A code paths are still in the file but inactive.
-- **Versions A, B, C**: the versions differ only in the sticker card on the task page (the iHeart story).
+- **Versions A, B, C, D**: the versions differ only in the sticker card on the task page (the iHeart story).
   `window.STUDY_VERSION` (default `"A"`, set in `index.html`) picks the version; it's on `<body data-version>`
-  so CSS can switch the card. Session codes are `VA-…`, `VB-…`, `VC-…`. Older `HB-…` sessions count
-  as version A. Planned: `version-b.html` / `version-c.html` = copies of `index.html` that set
-  `STUDY_VERSION` before the page script (not created yet; the user will design the B and C cards).
+  so CSS can switch the card. Session codes are `VA-…`, `VB-…`, `VC-…`, `VD-…`. Older `HB-…` sessions count
+  as version A.
+- **Group D** (`version-d.html`, Figma "Option D" 20108:109123): no white card. The show art (60×60), "The Breakfast
+  Club" (Open Sans 600 16px) and the title (Open Sans 12px, 2 lines) sit on the video over a dark bottom fade
+  (`.botgrad`, `.sticker-d`, shown only when `body[data-version="D"]`). Still `data-el="sticker-card"`, parts
+  `show-art` / `show-name` / `title`; frame coords x 27–347, y 555–615.
+  `version-d.html` is **generated** from `index.html` (only the STUDY_VERSION line differs). After any edit to
+  `index.html`, regenerate it:
+  `sed 's|window.STUDY_VERSION = window.STUDY_VERSION \|\| "A";|window.STUDY_VERSION = "D"; /* version-d.html: generated from index.html, do not edit by hand */|' index.html > version-d.html`
+  B and C: not designed yet; make `version-b.html` / `version-c.html` the same way.
 - **Link A – archived** in `archive/link-a.html` (frozen copy, `<base href="../">` so it loads
   assets and `config.js` from the root; git tag `link-a-final`). Taps anywhere except the link do
   nothing. Session codes `HA-`; old `HL-` sessions are Link A data from before the split.
@@ -115,12 +122,12 @@ prototype → Google Apps Script web app → Google Sheet "Highlights_Share_Tap 
     row (rows move to the Removed tabs; P numbers after them shift up), a "Removed participants" table
     with **Restore**, and **Clear all data** at the top. Remove/Restore need the updated Apps Script; the
     page shows a notice if the deployed script is older. With sample data it only changes the preview.
-  - Under the header, a tab row: **All · Group A · Group B · Group C**.
+  - Under the header, a tab row: **All · Group A · Group B · Group C · Group D**.
   - Under each tab, a side list: **All** (the summary for that group) + **P1, P2…** (one participant).
   - URL hash keeps the state: `#v=A&p=P3`; old `#s=<session code>` links still work.
 - **Participants are numbered P1, P2… across all versions** in the order they opened the link
   (`page_open`, else `story_start`). Pilot (`#pilot` / `#debug`) sessions are numbered PL1, PL2… and hidden unless Pilot or Both is chosen.
-  `Dash.TARGET = 6` planned participants per group (3 × 6 = 18).
+  `Dash.TARGET = 6` planned participants per group.
 - **About study** button in the top bar opens a dialog (`about()` / `mountAbout()` / `RQ` in results.html): study purpose,
   the 6-per-design caution, and the three research questions, each linking to the sections that answer it
   (RQ1 → 01, 02, 04; RQ2 → 03; RQ3 → 06, 03); a link closes the dialog and jumps to the section (instant
@@ -141,7 +148,10 @@ prototype → Google Apps Script web app → Google Sheet "Highlights_Share_Tap 
 - `dash.js` = data (sessions, visits, tries, what each tap did, P numbering), chrome, CSV, sample data
   (A/B/C sample sessions, some give up, one never starts). `results.html` = rendering. `dash.css` = styles.
 - `assets/story-bg.jpg` is a screenshot of the current story page (375×812 @2x) so taps line up with it.
-  Retake it if the story layout changes.
+  Retake it if the story layout changes. `assets/story-bg-d.jpg` is the same for Group D (taken with headless Chrome at
+  375×812 @2x, video paused at 6 s); the dashboard picks the background per group (`bgOf`), and on the All tab with
+  several groups it shows A's page with a note. Section 03 draws Group D's show info from a crop of that image
+  (`CARD_D` / `CARD_ZONES_D`), with one drawing per layout on the All tab.
 - The archived Link A dashboard (`archive/results-a.html`) uses frozen copies `archive/dash.js` and
   `archive/dash.css`; it's not linked from the main dashboard.
 - Both show clearly labeled sample data until Settings has the URL and key. Keep that behavior.
@@ -170,7 +180,7 @@ prototype → Google Apps Script web app → Google Sheet "Highlights_Share_Tap 
 - Participant links are hosted on **GitHub Pages** from the personal public repo
   `KrystaliHeart/highlights-tap-study` (this folder is that repo's checkout, branch `main`).
   iHeart's GitHub org only allows private repos, so Pages can't serve public links from there.
-  Test link (version A): `https://krystaliheart.github.io/highlights-tap-study/`, dashboard `…/results.html`;
+  Test link (version A): `https://krystaliheart.github.io/highlights-tap-study/`, Group D: `…/version-d.html`, dashboard `…/results.html`;
   archived Link A at `…/archive/link-a.html` and `…/archive/results-a.html`.
   Pages rebuilds about a minute after a push.
 - **While the project is running, push every change to the personal repo only** (commit in this

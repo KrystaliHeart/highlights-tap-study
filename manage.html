@@ -135,7 +135,7 @@
     removed.taps.forEach(t => { if (t.session) get(String(t.session)).taps++; });
     return [...by.values()].map(s => ({...s, version:groupOf(s.id)})).sort((a, b) => String(a.opened || '').localeCompare(String(b.opened || '')));
   }
-  const groupOf = id => { const m = /^V([ABC])-/.exec(id); return m ? m[1] : /^HB-/.test(id) ? 'A' : '–'; };
+  const groupOf = id => { const m = /^V([ABCD])-/.exec(id); return m ? m[1] : /^HB-/.test(id) ? 'A' : '–'; };
 
   // ---------- Render ----------
   function render(){
