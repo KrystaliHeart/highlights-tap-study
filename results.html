@@ -220,11 +220,23 @@
         <div class="fb"><i style="width:${100 * P.length / n}%;background:${i === 1 ? 'var(--link)' : 'var(--ink2)'}"></i></div>
         <div class="fp">${P.map(s => D.sq(s, 'sm')).join('')}</div>
         <div class="fv">${of(P.length, n)}</div>`).join('')}</div>`;
+    // How much of the 3 s end card each visit watched (visits, not people: someone can reach it more than once)
+    const EV = St.flatMap(s => s.ecVisits.filter(x => x.saw).map(x => ({s, x})));
+    const B = [['All 3 s', o => o.x.ecSec >= 3, 'The story ran out, or they tapped right at the end'], ['2–3 s', o => o.x.ecSec >= 2 && o.x.ecSec < 3, ''],
+      ['1–2 s', o => o.x.ecSec >= 1 && o.x.ecSec < 2, ''], ['Less than 1 s', o => o.x.ecSec < 1, 'Tapped away as it started']];
+    const watch = !EV.length ? '<div class="empty">No visit has reached the end card yet.</div>' : `<div class="funnel">${B.map(([lab, f, sub]) => { const O = EV.filter(f);
+        const link = O.filter(o => o.x.exit === 'link').length;
+        return `<div class="fl"><span>${esc(lab)}${sub ? `<small style="display:block;color:var(--muted);font-weight:400">${esc(sub)}</small>` : ''}</span></div>
+          <div class="fb"><i style="width:${100 * O.length / EV.length}%;background:var(--ink2)"></i></div>
+          <div class="fp">${O.map(o => D.sq(o.s, 'sm', `${o.s.p} · visit ${o.x.v}: ${o.x.est ? 'about ' : ''}${o.x.ecSec} s of the end card → ${EC_EXIT[o.x.exit][0]}`)).join('')}</div>
+          <div class="fv">${O.length} of ${EV.length} visits${link ? `<small>${link} tapped the link</small>` : ''}</div>`; }).join('')}</div>`;
+    const avgSec = EV.length ? Math.round(10 * EV.reduce((a, o) => a + o.x.ecSec, 0) / EV.length) / 10 : null;
     const muted = Saw.filter(s => s.events.some(e => e.type === 'autoplay_muted'));
     const notes = [muted.length ? `${of(muted.length, Saw.length)} who saw it had the story playing muted (the browser blocked sound), so they missed the iHeart sonic logo.` : '',
       'Reaching 17 s shows the end card was on screen, not that they looked at it: check the recordings and the survey.'].filter(Boolean);
     return `${strip}
       ${panel('Did the end card send people to the link?', answer, part)}
+      ${panel('How much of the end card they watched', EV.length ? `Seconds of the 3 s end card that played, per visit that reached it (average <b>${avgSec} s</b>). Holding to pause doesn’t add time.` : '', watch)}
       ${panel('When people left the iHeart story', 'How far into the 20 s video each visit got, and what ended it. One block per visit; the shaded part is the end card.', ecChart(St) +
         `<div class="legend">${Object.values(EC_EXIT).map(([l, c]) => `<span><i style="background:${c}"></i>${esc(l)}</span>`).join('')}</div>`)}
       <p class="smalln">${notes.join(' ')}</p>`;
@@ -407,14 +419,14 @@
     const yes = v => v ? 'Yes' : '–';
     return `<table><thead><tr><th>Participant</th><th>Group</th><th>Device</th><th>Outcome</th><th title="Taps on the task page until the link">Tries</th><th title="Times the task page was on screen">Visits</th>
       <th>First tap</th><th>Before 1st tap</th><th>Card taps</th><th title="Tapped the card again after it had already sent them away">Card again</th><th title="Wrong taps that sent them to another story">Wrong-way trips</th>
-      <th title="The 20 s story ended by itself and moved on">Story ran out</th><th>Press and hold</th><th>Time to finish</th><th title="The video reached the 3 s end card (17–20 s); × = on how many visits">Saw end card</th><th title="Tapped the link while the 3 s end card was showing">Link in end card</th></tr></thead><tbody>
+      <th title="The 20 s story ended by itself and moved on">Story ran out</th><th>Press and hold</th><th>Time to finish</th><th title="Most of the 3 s end card (17–20 s) they watched on one visit; ~ = estimated">End card watched</th><th title="Tapped the link while the 3 s end card was showing">Link in end card</th></tr></thead><tbody>
       ${[...St].sort((a, b) => a.n - b.n).map(s => `<tr tabindex="0" data-row="${esc(s.p)}">
         <td>${D.pid(s)}${s.debug ? '<span class="tag pilot">pilot</span>' : ''}</td><td>${D.vtag(s)}</td>
         <td>${D.device(s.ua)}${D.isDesktop(s) ? '<span class="tag warn">desktop</span>' : ''}</td>
         <td>${esc(OUTCOME[s.outcome])}</td><td>${s.done ? s.doneTry ?? '–' : s.tries.length + ' (no link)'}</td><td>${s.visits}</td>
         <td>${s.firstTry ? esc(name(s.firstTry.element, s.firstTry.part)) : '–'}</td><td>${fmtS(s.firstDelay)}</td>
         <td>${s.cardTaps.length || '–'}</td><td>${yes(s.cardRepeat)}</td><td>${s.trips || '–'}</td><td>${s.autoAdv || '–'}</td><td>${s.holds || '–'}</td>
-        <td>${s.done ? fmtS(s.timeToDone) : '–'}</td><td>${s.ecSaw ? `Yes${s.ecTimes > 1 ? ` ×${s.ecTimes}` : ''}${s.ecFull ? ' · to the end' : ''}` : '–'}</td><td>${s.done ? yes(s.endcardLink) : '–'}</td></tr>`).join('')}</tbody></table>`;
+        <td>${s.done ? fmtS(s.timeToDone) : '–'}</td><td>${s.ecSaw ? `${s.ecEst ? '~' : ''}${s.ecMaxSec} s of 3${s.ecTimes > 1 ? ` · ${s.ecTimes} visits` : ''}` : '–'}</td><td>${s.done ? yes(s.endcardLink) : '–'}</td></tr>`).join('')}</tbody></table>`;
   }
 
   // ---------- After iHeart ----------
@@ -472,7 +484,7 @@
     if (!s.started) return '';
     if (!s.ecSaw) return s.done ? ' They found the link before the end card started.' : ' They never let the video reach the end card (17 s).';
     const where = `on their ${ord(s.ecFirstVisit)} visit${s.ecTimes > 1 ? ` (${s.ecTimes} times in all)` : ''}`;
-    return ` <b>Saw the end card</b> ${where}${s.ecFull ? ' and watched it to the end' : ''}` +
+    return ` <b>Saw the end card</b> ${where}${s.ecFull ? ' and watched all 3 s' : `, watching ${s.ecEst ? 'about ' : ''}${s.ecMaxSec} s of it`}` +
       (s.ecAfter === 'during' ? ', and tapped the link while it showed.' : s.ecAfter === 'later' ? ', then found the link on a later visit.' : ', but never tapped the link.');
   }
   function narrative(s){
@@ -493,7 +505,7 @@
       ['Time to finish', s.done ? fmtS(s.timeToDone) : '–', s.done ? 'from “Tap to start”' : 'didn’t finish'],
       ['Sticker card taps', s.cardTaps.length, s.cardRepeat ? 'tried it again after leaving' : s.cardTaps.length ? `on ${s.cardVisits} ${s.cardVisits === 1 ? 'visit' : 'visits'}` : ''],
       ['Before the first tap', fmtS(s.firstDelay), 'first glance'],
-      ['End card', s.ecSaw ? (s.ecFull ? 'Watched it all' : 'Saw it') : 'Didn’t reach it', s.ecSaw ? (s.ecAfter === 'during' ? 'tapped the link during it' : s.ecAfter === 'later' ? 'found the link later' : 'never tapped the link') : s.done ? 'found the link before 17 s' : 'tapped away before 17 s'],
+      ['End card', s.ecSaw ? `${s.ecEst ? '~' : ''}${s.ecMaxSec} s of 3` : 'Didn’t reach it', s.ecSaw ? (s.ecAfter === 'during' ? 'tapped the link during it' : s.ecAfter === 'later' ? 'found the link later' : 'never tapped the link') : s.done ? 'found the link before 17 s' : 'tapped away before 17 s'],
       ['Wrong-way trips', s.trips, [s.autoAdv ? `story ran out ×${s.autoAdv}` : '', s.holds ? `press and hold ×${s.holds}` : ''].filter(Boolean).join(' · ')]];
     return `<div class="phead">
         <div><h2>${esc(s.p)} ${D.vtag(s)}</h2>

@@ -149,13 +149,17 @@ window.Dash = (() => {
         else { exit = 'left'; reach = null; }
         if (reach == null) { reach = Math.min(STORY_S, (g.t1 - g.t0) / 1000); est = true; }
         if (shown && reach < ENDCARD_FROM) { reach = ENDCARD_FROM; est = false; }
-        return {v, reach, est, exit, saw: shown || reach >= ENDCARD_FROM, full: exit === 'auto'};
+        // Seconds of the 3 s end card that played on this visit (video time, so press-and-hold pauses don't count)
+        const ecSec = exit === 'auto' ? STORY_S - ENDCARD_FROM : Math.max(0, Math.min(STORY_S - ENDCARD_FROM, reach - ENDCARD_FROM));
+        return {v, reach, est, exit, saw: shown || reach >= ENDCARD_FROM, full: exit === 'auto', ecSec:+ecSec.toFixed(1)};
       });
       const ecSeen = s.ecVisits.filter(x => x.saw);
       s.ecSaw = ecSeen.length > 0;                          // the end card was on screen at least once
       s.ecFull = s.ecVisits.some(x => x.full);              // watched it to the end (the story ran out)
       s.ecFirstVisit = ecSeen.length ? ecSeen[0].v : null;
       s.ecTimes = ecSeen.length;
+      s.ecMaxSec = ecSeen.length ? Math.max(...ecSeen.map(x => x.ecSec)) : null;   // the most of the end card they watched on one visit
+      s.ecEst = ecSeen.some(x => x.est);
       // After seeing it: tapped the link while it showed / on a later visit / never
       s.ecAfter = !s.ecSaw ? null : s.endcardLink ? 'during' : s.done && s.doneVisit > s.ecFirstVisit ? 'later' : 'never';
       s.ecBefore = s.done && !s.ecSaw;                      // found the link before the end card ever started
@@ -180,7 +184,7 @@ window.Dash = (() => {
   function inScope(all){ return state.version === 'all' ? all : all.filter(s => s.version === state.version); }
 
   // ---------- Small shared pieces ----------
-  const sq = (s, extra = '') => `<button class="sq ${s.p === state.person ? 'on' : ''} ${s.debug ? 'pilot' : ''} ${extra}" style="background:${OUT_COLOR[s.outcome]}" data-p="${esc(s.p)}" title="${esc(`${s.p} · group ${s.version} · ${OUTCOME[s.outcome]}`)}" aria-label="${esc(`${s.p}, ${OUTCOME[s.outcome]}`)}"><span>${esc(s.p)}</span></button>`;
+  const sq = (s, extra = '', tip = null) => `<button class="sq ${s.p === state.person ? 'on' : ''} ${s.debug ? 'pilot' : ''} ${extra}" style="background:${OUT_COLOR[s.outcome]}" data-p="${esc(s.p)}" title="${esc(tip || `${s.p} · group ${s.version} · ${OUTCOME[s.outcome]}`)}" aria-label="${esc(`${s.p}, ${OUTCOME[s.outcome]}`)}"><span>${esc(s.p)}</span></button>`;
   const pid = s => `<button class="pid" data-p="${esc(s.p)}"><i style="background:${OUT_COLOR[s.outcome]}"></i>${esc(s.p)}</button>`;
   const vtag = s => `<span class="vtag v${s.version}">${s.version}</span>`;
   const PLAYER_LABEL = {like:'liked', mute:'muted', unmute:'unmuted', pause:'paused', replay:'replayed', seek:'dragged the progress bar'};
@@ -258,7 +262,7 @@ window.Dash = (() => {
     const S = inScope(build(state.sessions));
     const cols = ['participant','group','session_code','pilot','device','opened_link_at','outcome','finished','finished_on_try','finished_on_visit','time_to_finish_s',
       'tries','visits_to_task_page','first_tap','first_tap_after_s','sticker_card_taps','tapped_card_again_after_leaving','wrong_way_trips','story_ran_out','press_and_hold',
-      'saw_end_card','end_card_visits','watched_end_card_to_end','after_end_card','link_during_end_card','time_in_iheart_s','player_actions',
+      'saw_end_card','end_card_visits','end_card_seconds_watched_max','end_card_seconds_by_visit','watched_end_card_to_end','after_end_card','link_during_end_card','time_in_iheart_s','player_actions',
       'tap_number','on_screen','visit','try_number','element','part','label','area','what_happened','x','y','time_s','video_time_s','long_press','press_ms','input'];
     const q = v => { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v; };
     const sec = ms => ms == null ? '' : (ms/1000).toFixed(1);
@@ -266,7 +270,7 @@ window.Dash = (() => {
     [...S].sort((a,b) => a.n - b.n).forEach(s => {
       const base = [s.p, s.version, s.id, s.debug, device(s.ua), s.opened, OUTCOME[s.outcome], s.done, s.doneTry ?? '', s.doneVisit ?? '', sec(s.timeToDone),
         s.tries.length, s.visits, s.firstTry ? name(s.firstTry.element, s.firstTry.part) : '', sec(s.firstDelay), s.cardTaps.length, s.cardRepeat, s.trips, s.autoAdv, s.holds,
-        s.ecSaw, s.ecTimes, s.ecFull, s.ecBefore ? 'found link before it' : s.ecAfter || '', s.endcardLink, sec(s.appTime), playerActions(s).join('; ')];
+        s.ecSaw, s.ecTimes, s.ecMaxSec ?? '', s.ecVisits.filter(x => x.saw).map(x => `visit ${x.v}: ${x.ecSec}${x.est ? ' (about)' : ''}`).join('; '), s.ecFull, s.ecBefore ? 'found link before it' : s.ecAfter || '', s.endcardLink, sec(s.appTime), playerActions(s).join('; ')];
       if (!s.taps.length) lines.push([...base, ...Array(cols.length - base.length).fill('')].map(q).join(','));
       s.taps.forEach((t, i) => lines.push([...base, i + 1, t.screen, t.visit ?? '', t.try ?? '', t.element, t.part, name(t.element, t.part), AREAS[cat(t.element)].label,
         RESULT[t.result] || '', t.x, t.y, (t.t_ms/1000).toFixed(2), t.video_time, t.long_press, t.press_ms, t.pointer].map(q).join(',')));

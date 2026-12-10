@@ -147,7 +147,10 @@ prototype → Google Apps Script web app → Google Sheet "Highlights_Share_Tap 
   the link, a 5-row split (found the link before it / during / on a later visit / never / never saw it and didn't finish),
   and "When people left the iHeart story" (visits stacked by the second they ended, end card zone shaded, colored by
   how the visit ended). Per visit `s.ecVisits` in dash.js: video restarts at 0 s each visit; reach = video_time of the
-  tap that left, 20 s if `nav_auto`, ≥17 s if `endcard_shown`, else estimated from the clock. Also in the participant
+  tap that left, 20 s if `nav_auto`, ≥17 s if `endcard_shown`, else estimated from the clock. `ecSec` = seconds of the
+  end card that played on that visit (0–3, video time, so press-and-hold pauses don't add); `s.ecMaxSec` = most on one
+  visit. Shown as "How much of the end card they watched" (per visit: all 3 s / 2–3 / 1–2 / under 1 s), the participant's
+  End card tile and story, the table column "End card watched" and CSV columns. Also in the participant
   story/tiles/journey (red line = end card on screen)/steps, the table ("Saw end card"), Groups side by side and the CSV;
   4) **Sticker card tapping behavior** (tiles, heat map / numbered dots drawn from group A's card layout
   `CARD` / `CARD_ZONES` (frame coords: card at y 530–610, since the story starts 48 px below the frame top), which part, what the tap did, which time on the task page, each card tapper and
