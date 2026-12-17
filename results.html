@@ -335,10 +335,10 @@
   function cardSvg(pts, mode, numbered, layout = 'A'){
     const C = CARDS[layout] || CARD, Z = C.zones;
     const id = 'c' + (++svgN), pad = 10, vb = `${C.x - pad} ${C.y - pad} ${C.w + pad*2} ${C.h + pad*2}`;
-    let g = `<defs><filter id="${id}b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter></defs>${cardShot(layout)}` +
+    let g = `<defs><filter id="${id}b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.5"/></filter></defs>${cardShot(layout)}` +
       Z.map(([k, x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="none" stroke="#fff" stroke-opacity=".55" stroke-dasharray="2 2" stroke-width=".6"/>`).join('');
-    if (mode === 'heat') g += `<g filter="url(#${id}b)">${pts.map(({t}) => `<circle cx="${t.x}" cy="${t.y}" r="9" fill="#c6002b" fill-opacity=".32"/>`).join('')}</g>` +
-      pts.map(({s, t}) => `<circle cx="${t.x}" cy="${t.y}" r="1.8" fill="#fff"><title>${esc(s.p)} · ${esc(CARD_PARTS[t.part || ''] || t.part)}</title></circle>`).join('');
+    if (mode === 'heat') g += `<g filter="url(#${id}b)">${pts.map(({t}) => `<circle cx="${t.x}" cy="${t.y}" r="10" fill="#ff2d55" fill-opacity=".6"/>`).join('')}</g>` +
+      pts.map(({s, t}) => `<circle cx="${t.x}" cy="${t.y}" r="3.4" fill="#fff" stroke="#c6002b" stroke-width="1.8" paint-order="stroke"><title>${esc(s.p)} · ${esc(CARD_PARTS[t.part || ''] || t.part)}</title></circle>`).join('');
     else g += pts.map(({s, t}) => `<g data-p="${esc(s.p)}" style="cursor:pointer"><circle cx="${t.x}" cy="${t.y}" r="5.2" fill="var(--sticker)" stroke="#fff" stroke-width="1"/><text x="${t.x}" y="${t.y + 1.8}" font-size="5" font-weight="700" fill="#fff" text-anchor="middle">${esc(numbered ? t.try : s.p.replace(/^\D+/, ''))}</text><title>${esc(s.p)} · try ${t.try} · ${esc(CARD_PARTS[t.part || ''] || t.part)}</title></g>`).join('');
     return `<svg class="cardsvg" viewBox="${vb}" style="background:#0d1014" role="img" aria-label="Taps on Group ${esc(layout)}'s sticker card">${g}</svg>`;
   }
