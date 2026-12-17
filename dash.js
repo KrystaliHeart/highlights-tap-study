@@ -9,8 +9,8 @@ window.Dash = (() => {
   const CARDS = {
     A: {x:24, y:545, w:328, h:80, name:'dark card',            zones:[['show-art',36,557,56,56],['content-type',104,560,177,13],['iheart-logo',287,561,46,11],['title',104,576,234,34]]},
     B: {x:22, y:550, w:331, h:91, name:'over a dark fade, with show name', zones:[['show-art',34,563.5,64,64],['content-type',110,562,147,13],['iheart-logo',293,563,46,11],['title',110,578,226,34],['show-name',110,615,108,14]]},
-    C: {x:24, y:124, w:326, h:56, name:'at the top, smaller video', zones:[['show-art',24,124,56,56],['content-type',92,128,146,13],['iheart-logo',304,129,46,11],['title',92,146,258,34]]},
-    D: {x:27, y:549, w:320, h:95, name:'on the video, iHeart logo under it', zones:[['show-art',27,549,60,60],['show-name',95,549,244,24],['title',95,577,244,32],['iheart-logo',145,625,84,19]]},
+    C: {x:27, y:549, w:320, h:95, name:'on the video, iHeart logo under it', zones:[['show-art',27,549,60,60],['show-name',95,549,244,24],['title',95,577,244,32],['iheart-logo',145,625,84,19]]},
+    D: {x:24, y:124, w:326, h:56, name:'at the top, smaller video', zones:[['show-art',24,124,56,56],['content-type',92,128,146,13],['iheart-logo',304,129,46,11],['title',92,146,258,34]]},
   };
   const CARD = CARDS.A;
 

@@ -298,7 +298,7 @@
       : k === '1' ? 'The first thing each person tapped on the story: their first-glance guess.'
       : `What people tried next, usually after a wrong tap moved them to another story and they came back.${already || left ? ` Not included: ${[already ? `${people(already)} who had already found the link` : '', left ? `${people(left)} who stopped before tapping again` : ''].filter(Boolean).join(' and ')}.` : ''}`;
     const vs = [...new Set(St.map(s => s.version))], bgV = vs.length === 1 ? vs[0] : 'A';
-    const bgNote = new Set(vs.map(layoutOf)).size > 1 ? '<p class="smalln" style="max-width:280px;margin-top:6px">The background shows Group A’s page. Each group’s sticker card looks different and sits in a different place (Group C’s is at the top); pick a group tab to see its own page.</p>' : '';
+    const bgNote = new Set(vs.map(layoutOf)).size > 1 ? '<p class="smalln" style="max-width:280px;margin-top:6px">The background shows Group A’s page. Each group’s sticker card looks different and sits in a different place (Group D’s is at the top); pick a group tab to see its own page.</p>' : '';
     el.innerHTML = `<div class="mapctl"><div class="seg" role="group" aria-label="Which tap">${tapBtns.map(([v, l]) => `<button data-mt="${v}" aria-pressed="${k === v}">${l}</button>`).join('')}</div></div>
       <div class="grid g2w">
         <div><div class="phone"><img src="${bgOf(bgV)}" alt=""><svg viewBox="0 0 375 812" preserveAspectRatio="none" role="img" aria-label="Tap map">${zoneLayer()}${dots}</svg></div>

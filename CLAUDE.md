@@ -33,14 +33,14 @@ In Meta's setup, only that attribution link opens iHeartRadio; the sticker is ju
     If story.mp4 is ever replaced, redo `ACAP_CUES`.
   - **B** (`version-b.html`, `.sticker-b` + `.sgrad` bottom scrim): no card background; 64 px art, HIGHLIGHTS row + logo,
     2-line title, "The Breakfast Club" (#939697). Frame x 22–353, y 550–641. Parts + show-name.
-  - **C** (`version-c.html`, `.sticker-c`): the story video is **inset** (241×428 at story 66,163, radius 20) over a blurred,
-    dimmed copy of itself (`#storyBlur` canvas, drawn ~15 fps from the video, only in C) and a taller top fade (174 px).
-    The sticker card sits at the **top**, under the header: frame x 24–350, y 124–180. Parts show-art / content-type / iheart-logo / title.
-    Taps on the blurred area beside the video still log as `background-video` (same navigation as the other groups).
-  - **D** (`version-d.html`, `.sticker-d` + `.sgrad`): no card; 60 px art, "The Breakfast Club" (Open Sans 600 16px), title
+  - **C** (`version-c.html`, `.sticker-c` + `.sgrad`; was Group D until Dec 17 2026): no card; 60 px art, "The Breakfast Club" (Open Sans 600 16px), title
     (Open Sans 12px), and a large white iHeart logo (84×19) centered under them. Frame x 27–347, y 549–644.
     Parts show-art / show-name / title / iheart-logo.
-  - `.sgrad` is the story's bottom fade (B, D). Don't reuse `.botgrad`: that's the iHeart player's fade.
+  - **D** (`version-d.html`, `.sticker-d`; was Group C until Dec 17 2026): the story video is **inset** (241×428 at story 66,163, radius 20) over a blurred,
+    dimmed copy of itself (`#storyBlur` canvas, drawn ~15 fps from the video, only in D) and a taller top fade (174 px).
+    The sticker card sits at the **top**, under the header: frame x 24–350, y 124–180. Parts show-art / content-type / iheart-logo / title.
+    Taps on the blurred area beside the video still log as `background-video` (same navigation as the other groups).
+  - `.sgrad` is the story's bottom fade (B, C). Don't reuse `.botgrad`: that's the iHeart player's fade.
   - Logos: `assets/iheart-logo-white.svg` (46×10.4) and `assets/iheart-logo-white-lg.svg` (84×16.6), from Figma.
   - **Round 1 (designs before Dec 17 2026) is archived** in `archive/round-1/` (`index.html` = A, `version-b.html`, `version-d.html`,
     frozen from commit 85be531, `<base href="../../">`, **sheetUrl blank so they send no data**; old dashboard backgrounds in
