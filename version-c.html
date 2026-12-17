@@ -60,7 +60,11 @@ body:not([data-version="A"]) .sticker{display:none}
 body[data-version="B"] .sticker-b,body[data-version="C"] .sticker-c,body[data-version="D"] .sticker-d{display:flex}
 body[data-version="B"] .sgrad,body[data-version="D"] .sgrad{display:block}
 /* Group A (Option A, 20332:7878): dark translucent card, 56 px art, HIGHLIGHTS row + white logo, 2-line white title */
-.sticker{position:absolute;left:24px;top:497px;width:328px;height:80px;display:flex;gap:12px;align-items:center;padding:12px 14px 12px 12px;border-radius:16px;background:rgba(0,0,0,.78);overflow:hidden}
+.sticker{position:absolute;left:24px;top:497px;width:328px;height:80px;display:flex;gap:12px;align-items:center;padding:12px 14px 12px 12px;border-radius:16px;background:#000;overflow:hidden}
+/* Group A only: zoom the story video 1.5× from the top so the sharp part of the recording fills the story and the card sits on
+   clear video (the recording's bottom third is a blurred fill); the captions land just below the card. Off during the end card (17–20 s). */
+body[data-version="A"] #storyVideo{transform:scale(1.5);transform-origin:50% 0}
+body[data-version="A"] #storyMain.endcard #storyVideo{transform:none}
 .sticker .art{width:56px;height:56px;border-radius:10px;overflow:hidden;flex:none}
 .sticker .art img{width:100%;height:100%;object-fit:cover}
 .sticker .meta{display:flex;flex-direction:column;gap:3px;overflow:hidden;flex:none}
@@ -468,6 +472,7 @@ body:not(.debug) #dots{display:none}
     lastT = t;
     // The last 3 s (17–20 s) are the iHeart end card: log once per visit to the task page when it starts
     if (MODE === 'B' && !endcardLogged && t >= 17 && current === 'main' && session.screen === 'story') { endcardLogged = true; logEvent('endcard_shown'); }
+    document.getElementById('storyMain').classList.toggle('endcard', t >= 17);
   });
   // Group C: the blurred backdrop is the story video drawn into a tiny canvas (scaled up + CSS blur), ~15 fps
   const blurC = VERSION === 'C' ? document.getElementById('storyBlur').getContext('2d') : null;
