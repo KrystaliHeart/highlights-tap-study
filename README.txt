@@ -9,6 +9,7 @@ FILES
 - manage.html ........... remove / restore participants, clear all data (opened with Manage on the dashboard)
 - b.html, results-b.html  redirects so old Link B links keep working
 - archive/ .............. Link A, archived: link-a.html (taps other than the link do nothing) and results-a.html
+- archive/round-1/ ...... round 1 links with the old designs (A, B, D), frozen; they send no data
 - dash.js, dash.css ...... dashboard code and styles
 - config.js ............. where the Google Sheet URL goes
 - google-apps-script.gs . the code that saves taps to your Google Sheet
@@ -34,6 +35,10 @@ USING IT
 - Your dashboard:               https://krystaliheart.github.io/highlights-tap-study/results.html
 - Archived Link A:              https://krystaliheart.github.io/highlights-tap-study/archive/link-a.html
                                 https://krystaliheart.github.io/highlights-tap-study/archive/results-a.html
+- Archived round 1 (old designs, no data sent):
+                                https://krystaliheart.github.io/highlights-tap-study/archive/round-1/  (Group A)
+                                https://krystaliheart.github.io/highlights-tap-study/archive/round-1/version-b.html  (Group B)
+                                https://krystaliheart.github.io/highlights-tap-study/archive/round-1/version-d.html  (Group D)
 - Planned: 6 participants per version (A now; B and C later). The dashboard numbers people P1, P2… in the order
   they opened the link. Tabs at the top: All / Group A / Group B / Group C / Group D. Under each tab, the side list has
   "All" (the summary) and P1, P2… (one participant at a time).

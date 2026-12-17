@@ -36,10 +36,10 @@
   // ---------- Research context ----------
   const RQ = [
     {q:'How do viewers find a way to keep watching a highlight from an Instagram Story?', secs:[1, 2, 3, 5]},
-    {q:'What do viewers expect the sticker card (the show info box) to do, and what in the design shapes that expectation?', secs:[4], why:true},
+    {q:'What do viewers expect the sticker card to do, and what in the design shapes that expectation?', secs:[4], why:true},
     {q:'How well do the link destination and the sticker card match what viewers expect and need to understand the post?', secs:[7, 3, 4], why:true},
   ];
-  const SEC_NAME = {1:'Where did they tap?', 2:'Who finished on which try', 3:'The end card (last 3 seconds)', 4:'Sticker card (the show info)', 5:'How long did it take?', 7:'After they landed in iHeart'};
+  const SEC_NAME = {1:'Where did they tap?', 2:'Who finished on which try', 3:'The end card (last 3 seconds)', 4:'Sticker card', 5:'How long did it take?', 7:'After they landed in iHeart'};
   function about(){
     return `<dialog class="aboutdlg" id="aboutDlg" aria-labelledby="aboutTitle">
       <div class="aboutdlghead"><div><h3 id="aboutTitle">About this study</h3><small>Purpose and research questions</small></div>
@@ -47,7 +47,7 @@
       <div class="aboutbody">
         <div class="purpose">
           <p>This unmoderated study tests how viewers interact with the iHeart clip share card on Instagram Stories. Participants see one of three card designs (A, B, or C) in a prototype. Only the “Play on iHeartRadio” link opens iHeart; tapping anywhere else moves to the next or previous story, as on Instagram.</p>
-          <p>The study checks whether viewers notice this link, whether they expect the sticker card (the show art, title and iHeart logo) to be tappable, and whether the link takes them where they expect. The companion survey compares the four designs on comprehension and preference; this study explains the interaction behavior behind those results.</p>
+          <p>The study checks whether viewers notice this link, whether they expect the sticker card (the area with the clip’s info: show art, title, iHeart logo) to be tappable, and whether the link takes them where they expect. The companion survey compares the four designs on comprehension and preference; this study explains the interaction behavior behind those results.</p>
           <p class="caution">With 6 participants per design, the results describe patterns. They do not show statistical differences between designs.</p>
         </div>
         <ol class="rqlist">${RQ.map((r, i) => `<li><span class="rqtag">RQ${i + 1}</span><div><p>${esc(r.q)}</p>
@@ -130,7 +130,7 @@
         ${panel('Finished on which visit', 'How many times the task page had to come back before they found the link.', funnel(St, 'visit'))}</div>`, [1])}
       ${section(3, 'The end card (last 3 seconds)', 'The last 3 s of the story video (17–20 s) promote iHeart: “Watch the full Highlight in iHeart”, an arrow pointing up at the link, the sonic logo. Did people get that far, and did it send them to the link?',
         endcard(St), [1, 3])}
-      ${section(4, 'Sticker card (the show info) tapping behavior', 'In this setup the card is only an image: tapping it moves the story on, like any other wrong tap.',
+      ${section(4, 'Sticker card tapping behavior', 'The sticker card is the area on the task page with the clip’s info (show art, HIGHLIGHTS label, title, show name, iHeart logo); it looks different in each group. In this setup it is only an image: tapping it moves the story on, like any other wrong tap.',
         `<div id="cardPanel"></div>`, [2, 3])}
       ${section(5, 'How long did it take?', '',
         panel('Time to finish, give up and first tap', 'Seconds from “Tap to start”. One dot per person.', `<div id="times"></div>`), [1])}
@@ -298,7 +298,7 @@
       : k === '1' ? 'The first thing each person tapped on the story: their first-glance guess.'
       : `What people tried next, usually after a wrong tap moved them to another story and they came back.${already || left ? ` Not included: ${[already ? `${people(already)} who had already found the link` : '', left ? `${people(left)} who stopped before tapping again` : ''].filter(Boolean).join(' and ')}.` : ''}`;
     const vs = [...new Set(St.map(s => s.version))], bgV = vs.length === 1 ? vs[0] : 'A';
-    const bgNote = new Set(vs.map(layoutOf)).size > 1 ? '<p class="smalln" style="max-width:280px;margin-top:6px">The background shows Group A’s page. Each group’s show info sits in a different place (Group C’s is at the top); pick a group tab to see its own page.</p>' : '';
+    const bgNote = new Set(vs.map(layoutOf)).size > 1 ? '<p class="smalln" style="max-width:280px;margin-top:6px">The background shows Group A’s page. Each group’s sticker card looks different and sits in a different place (Group C’s is at the top); pick a group tab to see its own page.</p>' : '';
     el.innerHTML = `<div class="mapctl"><div class="seg" role="group" aria-label="Which tap">${tapBtns.map(([v, l]) => `<button data-mt="${v}" aria-pressed="${k === v}">${l}</button>`).join('')}</div></div>
       <div class="grid g2w">
         <div><div class="phone"><img src="${bgOf(bgV)}" alt=""><svg viewBox="0 0 375 812" preserveAspectRatio="none" role="img" aria-label="Tap map">${zoneLayer()}${dots}</svg></div>
@@ -315,7 +315,7 @@
   }
 
   // ---------- Sticker card close-up ----------
-  // Each group's show info is drawn from a crop of its page screenshot (same 375×812 coordinates as the taps)
+  // Each group's sticker card is drawn from a crop of its page screenshot (same 375×812 coordinates as the taps)
   let svgN = 0;
   const cardShot = v => `<image href="${bgOf(v)}" x="0" y="0" width="375" height="812" preserveAspectRatio="none"/>`;
   function cardSvg(pts, mode, numbered, layout = 'A'){
@@ -326,7 +326,7 @@
     if (mode === 'heat') g += `<g filter="url(#${id}b)">${pts.map(({t}) => `<circle cx="${t.x}" cy="${t.y}" r="9" fill="#c6002b" fill-opacity=".32"/>`).join('')}</g>` +
       pts.map(({s, t}) => `<circle cx="${t.x}" cy="${t.y}" r="1.8" fill="#fff"><title>${esc(s.p)} · ${esc(CARD_PARTS[t.part || ''] || t.part)}</title></circle>`).join('');
     else g += pts.map(({s, t}) => `<g data-p="${esc(s.p)}" style="cursor:pointer"><circle cx="${t.x}" cy="${t.y}" r="5.2" fill="var(--sticker)" stroke="#fff" stroke-width="1"/><text x="${t.x}" y="${t.y + 1.8}" font-size="5" font-weight="700" fill="#fff" text-anchor="middle">${esc(numbered ? t.try : s.p.replace(/^\D+/, ''))}</text><title>${esc(s.p)} · try ${t.try} · ${esc(CARD_PARTS[t.part || ''] || t.part)}</title></g>`).join('');
-    return `<svg class="cardsvg" viewBox="${vb}" style="background:#0d1014" role="img" aria-label="Taps on Group ${esc(layout)}'s show info">${g}</svg>`;
+    return `<svg class="cardsvg" viewBox="${vb}" style="background:#0d1014" role="img" aria-label="Taps on Group ${esc(layout)}'s sticker card">${g}</svg>`;
   }
   function renderCard(St){
     const el = document.getElementById('cardPanel'), n = St.length;

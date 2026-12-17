@@ -22,7 +22,7 @@ In Meta's setup, only that attribution link opens iHeartRadio; the sticker is ju
   so CSS can switch the card. Session codes are `VA-…`, `VB-…`, `VC-…`, `VD-…`. Older `HB-…` sessions count
   as version A.
 - **Task page designs (Dec 2026, Figma "Finalized task page" 20332:7844, frames Option A–D)**. All four are dark, no white card.
-  Each group's show info has `data-el="sticker-card"`; CSS shows only the one for `body[data-version]`. Frame coords
+  Each group's sticker card has `data-el="sticker-card"`; CSS shows only the one for `body[data-version]`. Frame coords
   (story top = frame y 48) are in `CARDS` in dash.js (card box + part zones, used by the dashboard and the sample data):
   - **A** (`index.html`, `.sticker`): dark translucent card rgba(0,0,0,.78), radius 16, 56 px art, HIGHLIGHTS (#f4747c) ·
     2 min 22 sec + white iHeart logo, 2-line white title. Frame x 24–352, y 545–625. Parts show-art / content-type / iheart-logo / title.
@@ -30,15 +30,17 @@ In Meta's setup, only that attribution link opens iHeartRadio; the sticker is ju
     2-line title, "The Breakfast Club" (#939697). Frame x 22–353, y 550–641. Parts + show-name.
   - **C** (`version-c.html`, `.sticker-c`): the story video is **inset** (241×428 at story 66,163, radius 20) over a blurred,
     dimmed copy of itself (`#storyBlur` canvas, drawn ~15 fps from the video, only in C) and a taller top fade (174 px).
-    The show info sits at the **top**, under the header: frame x 24–350, y 124–180. Parts show-art / content-type / iheart-logo / title.
+    The sticker card sits at the **top**, under the header: frame x 24–350, y 124–180. Parts show-art / content-type / iheart-logo / title.
     Taps on the blurred area beside the video still log as `background-video` (same navigation as the other groups).
   - **D** (`version-d.html`, `.sticker-d` + `.sgrad`): no card; 60 px art, "The Breakfast Club" (Open Sans 600 16px), title
     (Open Sans 12px), and a large white iHeart logo (84×19) centered under them. Frame x 27–347, y 549–644.
     Parts show-art / show-name / title / iheart-logo.
   - `.sgrad` is the story's bottom fade (B, D). Don't reuse `.botgrad`: that's the iHeart player's fade.
   - Logos: `assets/iheart-logo-white.svg` (46×10.4) and `assets/iheart-logo-white-lg.svg` (84×16.6), from Figma.
-  - **Sessions recorded before this redesign** (before Dec 17 2026) used the older designs (white cards; old Group D);
-    their card taps won't line up with the new backgrounds. Archive them (Manage → Clear all data) before the real run.
+  - **Round 1 (designs before Dec 17 2026) is archived** in `archive/round-1/` (`index.html` = A, `version-b.html`, `version-d.html`,
+    frozen from commit 85be531, `<base href="../../">`, **sheetUrl blank so they send no data**; old dashboard backgrounds in
+    `archive/round-1/assets/`). Its 32 sessions were moved to the Sheet's "… archive <date>" tabs with Manage → Clear all data.
+    Don't edit the archive unless asked.
   `version-b.html`, `version-c.html` and `version-d.html` are **generated** from `index.html` (only the STUDY_VERSION line differs).
   After any edit to `index.html`, regenerate all three (change D/d to B/b and C/c for the others):
   `sed 's|window.STUDY_VERSION = window.STUDY_VERSION \|\| "A";|window.STUDY_VERSION = "D"; /* version-d.html: generated from index.html, do not edit by hand */|' index.html > version-d.html`
@@ -146,8 +148,9 @@ prototype → Google Apps Script web app → Google Sheet "Highlights_Share_Tap 
 - **About study** button in the top bar opens a dialog (`about()` / `mountAbout()` / `RQ` in results.html): study purpose,
   the 6-per-design caution, and the three research questions, each linking to the sections that answer it
   (RQ1 → 01, 02, 03, 05; RQ2 → 04; RQ3 → 07, 03, 04); a link closes the dialog and jumps to the section (instant
-  scroll; it returns to the summary first if a participant is open). Sections carry RQ labels. The research questions call the show info the "sticker card" (section 04 is titled
-  "Sticker card (the show info) tapping behavior"; no group has a white card anymore). Note: in the final test only the link opens iHeart;
+  scroll; it returns to the summary first if a participant is open). Sections carry RQ labels. **Naming (user's choice):** the area on the task page with the clip's info (show art, HIGHLIGHTS label, title, show name,
+  iHeart logo) is always called the **sticker card** on the dashboard, whatever it looks like in each group (section 04
+  "Sticker card tapping behavior" defines it in its subtitle). Don't call it "show info" or "white box". Note: in the final test only the link opens iHeart;
   other taps move stories (the "only the link can be tapped" wording was Link A).
 - Summary ("All" in the side list): headline "X of N people finished the task" with an outcome list
   (**finished on the 1st try** highlighted, finished after more tries, didn't finish, average tries to
@@ -176,7 +179,7 @@ prototype → Google Apps Script web app → Google Sheet "Highlights_Share_Tap 
 - `assets/story-bg.jpg` is a screenshot of the current story page (375×812 @2x) so taps line up with it.
   Retake it if the story layout changes. `assets/story-bg-b.jpg` / `story-bg-c.jpg` / `story-bg-d.jpg` are the same for Groups B / C / D (all taken with headless Chrome at
   375×812 @2x, video paused at 6 s); the dashboard picks the background per group (`bgOf`), and on the All tab with
-  several groups it shows A's page with a note. Section 04 draws each group's show info from a crop of its image
+  several groups it shows A's page with a note. Section 04 draws each group's sticker card from a crop of its image
   (`CARDS[v]`), with one drawing per group on the All tab.
 - The archived Link A dashboard (`archive/results-a.html`) uses frozen copies `archive/dash.js` and
   `archive/dash.css`; it's not linked from the main dashboard.
@@ -210,7 +213,7 @@ prototype → Google Apps Script web app → Google Sheet "Highlights_Share_Tap 
   `KrystaliHeart/highlights-tap-study` (this folder is that repo's checkout, branch `main`).
   iHeart's GitHub org only allows private repos, so Pages can't serve public links from there.
   Test link (version A): `https://krystaliheart.github.io/highlights-tap-study/`, Group B: `…/version-b.html`, Group C: `…/version-c.html`, Group D: `…/version-d.html`, dashboard `…/results.html`;
-  archived Link A at `…/archive/link-a.html` and `…/archive/results-a.html`.
+  archived Link A at `…/archive/link-a.html` and `…/archive/results-a.html`; round 1 (old designs, no data sent) at `…/archive/round-1/`, `…/archive/round-1/version-b.html`, `…/archive/round-1/version-d.html`.
   Pages rebuilds about a minute after a push.
 - **While the project is running, push every change to the personal repo only** (commit in this
   folder, `git push` to `origin`). Do **not** push to `iheartradio/UXD` along the way.
