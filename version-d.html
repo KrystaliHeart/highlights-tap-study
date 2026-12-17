@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Story</title>
 <!-- Final test (realistic Instagram). Link A is archived in archive/link-a.html.
-     STUDY_VERSION picks the sticker-card version (A, B, C or D); version-b.html / version-d.html (and later version-c.html) are copies of this page
+     STUDY_VERSION picks the sticker-card version (A, B, C or D); version-b.html, version-c.html and version-d.html are copies of this page
      that sets it to its letter on the line below. Regenerate it after editing this page (see CLAUDE.md). -->
 <script>window.STUDY_MODE = "B"; window.STUDY_VERSION = "D"; /* version-d.html: generated from index.html, do not edit by hand */</script>
 <script src="config.js"></script>
@@ -54,43 +54,62 @@ p{margin:0}
 .attr .ic{width:14px;height:10.6px}
 .attr .txt{font-family:var(--inter);font-weight:500;font-size:13px;letter-spacing:-.13px;line-height:16px;color:#fff;white-space:nowrap}
 .attr .chev{width:8px;height:13px}
-/* Group B (Figma "Option C" frame, 20108:109251): white card, 64 px art, HIGHLIGHTS row + logo, 2-line title, show name */
-.sticker-b{display:none}
-body[data-version="B"] .sticker{display:none}
-body[data-version="B"] .sticker-b{display:flex}
-.sticker-b{position:absolute;left:24px;top:481px;gap:12px;align-items:center;padding:12px 14px 12px 12px;border-radius:8px;background:#fff;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.28)}
+/* Task page cards: Figma "Finalized task page" (20332:7844). One per group, picked by body[data-version]; all carry data-el="sticker-card" */
+.sticker-b,.sticker-c,.sticker-d,.sgrad,.vbg,.vdim{display:none}
+body:not([data-version="A"]) .sticker{display:none}
+body[data-version="B"] .sticker-b,body[data-version="C"] .sticker-c,body[data-version="D"] .sticker-d{display:flex}
+body[data-version="B"] .sgrad,body[data-version="D"] .sgrad{display:block}
+/* Group A (Option A, 20332:7878): dark translucent card, 56 px art, HIGHLIGHTS row + white logo, 2-line white title */
+.sticker{position:absolute;left:24px;top:497px;width:328px;height:80px;display:flex;gap:12px;align-items:center;padding:12px 14px 12px 12px;border-radius:16px;background:rgba(0,0,0,.78);overflow:hidden}
+.sticker .art{width:56px;height:56px;border-radius:10px;overflow:hidden;flex:none}
+.sticker .art img{width:100%;height:100%;object-fit:cover}
+.sticker .meta{display:flex;flex-direction:column;gap:3px;overflow:hidden;flex:none}
+.sticker .lab{display:flex;gap:6px;align-items:center}
+.sticker .type{width:177px;font-family:var(--sf);font-size:11px;line-height:13px;color:rgba(255,255,255,.66);white-space:nowrap}
+.sticker .type b{color:#f4747c;font-weight:700}
+.sticker .logo{width:46px;height:10.415px}
+.sticker .logo img{width:46px;height:10.415px}
+.sticker .title{width:234px;font-family:var(--sf);font-weight:600;font-size:14px;line-height:17px;color:#fff;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis}
+/* Group B (Option B, 20332:7909): no card; dark bottom scrim, 64 px art, HIGHLIGHTS row + logo, 2-line title, show name */
+.sgrad{position:absolute;left:0;top:466px;width:374px;height:199px;background:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,.52) 12%,rgba(0,0,0,.88) 30%,rgba(0,0,0,.96) 56%,#000 100%);pointer-events:none}
+.sticker-b{position:absolute;left:22px;top:502px;gap:12px;align-items:center;padding:12px 14px 12px 12px;border-radius:8px;overflow:hidden;filter:drop-shadow(0 8px 12px rgba(0,0,0,.28))}
 .sticker-b .art{width:64px;height:64px;border-radius:10px;overflow:hidden;flex:none}
 .sticker-b .art img{display:block;width:100%;height:100%;object-fit:cover}
 .sticker-b .meta{display:flex;flex-direction:column;gap:3px;overflow:hidden;flex:none}
 .sticker-b .lab{display:flex;justify-content:space-between;align-items:center;width:229px;overflow:hidden}
-.sticker-b .type{font-family:var(--sf);font-size:11px;line-height:13px;color:#6b6b70;white-space:nowrap}
-.sticker-b .type b{color:#c6002b;font-weight:700}
+.sticker-b .type{font-family:var(--sf);font-size:11px;line-height:13px;color:#939697;white-space:nowrap}
+.sticker-b .type b{color:#f4747c;font-weight:700}
 .sticker-b .logo{width:46px;height:10.415px;flex:none}
 .sticker-b .logo img{display:block;width:46px;height:10.415px}
-.sticker-b .title{width:226px;font-family:var(--sf);font-weight:600;font-size:14px;line-height:17px;color:#111;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis}
-.sticker-b .show{font-family:var(--sf);font-size:12px;line-height:14px;color:#6b6b70;white-space:nowrap}
-/* Group D (Figma "Option D", 20108:109123): no white card; show art + show name + title on the video over a dark bottom fade */
-.botgrad,.sticker-d{display:none}
-body[data-version="D"] .sticker{display:none}
-body[data-version="D"] .botgrad{display:block}
-body[data-version="D"] .sticker-d{display:flex}
-.botgrad{position:absolute;left:2px;top:468px;width:375px;height:197px;background:linear-gradient(180deg,rgba(0,0,0,0) 0.368%,rgba(0,0,0,.52) 12.394%,#000 99.644%);pointer-events:none}
-.sticker-d{position:absolute;left:27px;top:507px;width:320px;padding-right:8px;gap:8px;align-items:center;cursor:default}
+.sticker-b .title{width:226px;font-family:var(--sf);font-weight:600;font-size:14px;line-height:17px;color:#fff;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis}
+.sticker-b .show{font-family:var(--sf);font-size:12px;line-height:14px;color:#939697;white-space:nowrap}
+/* Group C (Option C, 20332:8045): the video is inset (241×428, radius 20) over a blurred, dimmed copy of itself;
+   show info sits at the top under the header, over a taller top fade */
+.vbg{position:absolute;left:-155px;top:-200px;width:684px;height:1217px;filter:blur(40px);pointer-events:none}
+.vdim{position:absolute;inset:0;background:rgba(0,0,0,.42);pointer-events:none}
+body[data-version="C"] .vbg,body[data-version="C"] .vdim{display:block}
+body[data-version="C"] #storyVideo{left:66px;top:163px;width:241px;height:428px;border-radius:20px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+body[data-version="C"] #storyMain .topgrad{height:174px;background:linear-gradient(-0.19deg,rgba(0,0,0,0) 0.368%,rgba(0,0,0,.52) 12.394%,#000 99.644%)}
+.sticker-c{position:absolute;left:24px;top:76px;width:326px;height:56px;gap:12px;align-items:flex-start}
+.sticker-c .art{width:56px;height:56px;border-radius:10px;overflow:hidden;flex:none}
+.sticker-c .art img{display:block;width:100%;height:100%;object-fit:cover}
+.sticker-c .meta{position:relative;flex:1;height:56px}
+.sticker-c .type{position:absolute;left:0;top:4px;font-family:var(--sf);font-weight:600;font-size:11px;line-height:13px;color:#ff4d5e;white-space:nowrap}
+.sticker-c .type span{font-weight:400;color:rgba(255,255,255,.7)}
+.sticker-c .logo{position:absolute;left:212px;top:5.29px;width:46px;height:10.415px}
+.sticker-c .logo img{display:block;width:46px;height:10.415px}
+.sticker-c .title{position:absolute;left:0;top:22px;width:258px;font-family:var(--sf);font-weight:600;font-size:14px;line-height:17px;color:#fff;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis}
+/* Group D (Option D, 20332:7976): no card; show art + show name + title on the video, iHeart logo under it, dark bottom fade */
+body[data-version="D"] .sgrad{left:-1px;top:468px;width:375px;height:197px;background:linear-gradient(180deg,rgba(0,0,0,0) 0.368%,rgba(0,0,0,.52) 11.918%,rgba(0,0,0,.876) 29.869%,rgba(0,0,0,.963) 55.671%,#000 99.644%)}
+.sticker-d{position:absolute;left:27px;top:501px;width:320px;flex-direction:column;align-items:center;gap:16px;cursor:default}
+.sticker-d .row{display:flex;gap:8px;align-items:center;width:100%;padding-right:8px}
 .sticker-d .art{width:60px;height:60px;flex:none;border-radius:7.5px;overflow:hidden;background:#fff;box-shadow:0 1.25px 3.75px rgba(0,0,0,.15)}
 .sticker-d .art img{display:block;width:100%;height:100%;object-fit:cover;border-radius:6px}
 .sticker-d .meta{flex:1 0 0;min-width:1px;display:flex;flex-direction:column;gap:4px;justify-content:center;font-family:"Open Sans",sans-serif;color:#fff}
 .sticker-d .name{font-weight:600;font-size:16px;line-height:24px;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sticker-d .title{font-weight:400;font-size:12px;line-height:16px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.sticker{position:absolute;left:24px;top:482px;width:328px;display:flex;gap:12px;align-items:center;padding:12px 14px 12px 12px;border-radius:16px;background:#fff;overflow:hidden}
-.sticker .art{width:56px;height:56px;border-radius:10px;overflow:hidden;flex:none}
-.sticker .art img{width:100%;height:100%;object-fit:cover}
-.sticker .meta{display:flex;flex-direction:column;gap:2px;overflow:hidden;flex:none}
-.sticker .lab{display:flex;gap:6px;align-items:center}
-.sticker .type{width:180px;font-family:var(--sf);font-size:11.186px;line-height:13px;color:#6b6b70;white-space:nowrap}
-.sticker .type b{color:#c6002b;font-weight:700}
-.sticker .logo{width:46px;height:10.415px}
-.sticker .logo img{width:47px;height:11px;margin-left:-.05px}
-.sticker .title{width:234px;font-family:var(--sf);font-weight:600;font-size:14px;line-height:17px;color:#000;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis}
+.sticker-d .logo{width:84px;height:19.02px;display:flex;align-items:center}
+.sticker-d .logo img{display:block;width:84px;height:16.64px}
 .actions{position:absolute;left:0;top:720px;width:375px;height:70px;overflow:hidden}
 .actions .act{position:absolute;top:0;width:60px;height:56px;cursor:default}
 .actions .act img{position:absolute;top:4px;left:17px;width:26px;height:26px}
@@ -229,6 +248,7 @@ body:not(.debug) #dots{display:none}
   <section id="story" class="screen" data-el="story-empty">
     <img class="statusbar" src="assets/statusbar.svg" alt="" data-el="status-bar">
     <div class="story" id="storyMain" data-el="background-video">
+      <canvas class="vbg" id="storyBlur" width="18" height="32"></canvas><div class="vdim"></div>
       <video id="storyVideo" src="assets/story.mp4" playsinline webkit-playsinline loop preload="auto"></video>
       <div class="progress" data-el="progress-bar"><i class="done"></i><i class="track"></i><i class="fill" id="storyFill"></i></div>
       <div class="topgrad"></div>
@@ -243,30 +263,44 @@ body:not(.debug) #dots{display:none}
           </div>
         </div>
       </div>
+      <!-- Group A -->
       <div class="sticker" data-el="sticker-card">
         <div class="art" data-part="show-art"><img src="assets/showart.jpg" alt=""></div>
         <div class="meta">
-          <div class="lab"><p class="type" data-part="content-type"><b>HIGHLIGHTS</b> · 2 min 22 sec</p><div class="logo" data-part="iheart-logo"><img src="assets/iheart-logo.svg" alt=""></div></div>
+          <div class="lab"><p class="type" data-part="content-type"><b>HIGHLIGHTS</b> · 2 min 22 sec</p><div class="logo" data-part="iheart-logo"><img src="assets/iheart-logo-white.svg" alt=""></div></div>
           <p class="title" data-part="title">Busta Rhymes Gets His First Grammy Nominations in 20 Years</p>
         </div>
       </div>
-      <!-- Group B only (shown by CSS when body[data-version="B"]) -->
+      <!-- Groups B and D: dark bottom fade -->
+      <div class="sgrad"></div>
+      <!-- Group B -->
       <div class="sticker-b" data-el="sticker-card">
         <div class="art" data-part="show-art"><img src="assets/showart.jpg" alt=""></div>
         <div class="meta">
-          <div class="lab"><p class="type" data-part="content-type"><b>HIGHLIGHTS</b> · 2 min 22 sec</p><div class="logo" data-part="iheart-logo"><img src="assets/iheart-logo.svg" alt=""></div></div>
+          <div class="lab"><p class="type" data-part="content-type"><b>HIGHLIGHTS</b> · 2 min 22 sec</p><div class="logo" data-part="iheart-logo"><img src="assets/iheart-logo-white.svg" alt=""></div></div>
           <p class="title" data-part="title">Busta Rhymes Gets His First Grammy Nominations in 20 Years</p>
           <p class="show" data-part="show-name">The Breakfast Club</p>
         </div>
       </div>
-      <!-- Group D only (shown by CSS when body[data-version="D"]) -->
-      <div class="botgrad"></div>
-      <div class="sticker-d" data-el="sticker-card">
+      <!-- Group C: show info at the top -->
+      <div class="sticker-c" data-el="sticker-card">
         <div class="art" data-part="show-art"><img src="assets/showart.jpg" alt=""></div>
         <div class="meta">
-          <p class="name" data-part="show-name">The Breakfast Club</p>
+          <p class="type" data-part="content-type">HIGHLIGHTS<span> · 2 min 22 sec</span></p>
+          <div class="logo" data-part="iheart-logo"><img src="assets/iheart-logo-white.svg" alt=""></div>
           <p class="title" data-part="title">Busta Rhymes Gets His First Grammy Nominations in 20 Years</p>
         </div>
+      </div>
+      <!-- Group D -->
+      <div class="sticker-d" data-el="sticker-card">
+        <div class="row">
+          <div class="art" data-part="show-art"><img src="assets/showart.jpg" alt=""></div>
+          <div class="meta">
+            <p class="name" data-part="show-name">The Breakfast Club</p>
+            <p class="title" data-part="title">Busta Rhymes Gets His First Grammy Nominations in 20 Years</p>
+          </div>
+        </div>
+        <div class="logo" data-part="iheart-logo"><img src="assets/iheart-logo-white-lg.svg" alt=""></div>
       </div>
     </div>
     <!-- Link B only: HelloTester's earlier story (1 of 2) -->
@@ -435,8 +469,12 @@ body:not(.debug) #dots{display:none}
     // The last 3 s (17–20 s) are the iHeart end card: log once per visit to the task page when it starts
     if (MODE === 'B' && !endcardLogged && t >= 17 && current === 'main' && session.screen === 'story') { endcardLogged = true; logEvent('endcard_shown'); }
   });
-  (function tick(){
+  // Group C: the blurred backdrop is the story video drawn into a tiny canvas (scaled up + CSS blur), ~15 fps
+  const blurC = VERSION === 'C' ? document.getElementById('storyBlur').getContext('2d') : null;
+  let blurAt = 0;
+  (function tick(now){
     if (storyV.duration) fill.style.width = (179 * storyV.currentTime / storyV.duration) + 'px';
+    if (blurC && storyV.readyState >= 2 && (now || 0) - blurAt > 66) { blurAt = now || 0; try { blurC.drawImage(storyV, 0, 0, 18, 32); } catch (e) {} }
     requestAnimationFrame(tick);
   })();
 

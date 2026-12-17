@@ -21,18 +21,27 @@ In Meta's setup, only that attribution link opens iHeartRadio; the sticker is ju
   `window.STUDY_VERSION` (default `"A"`, set in `index.html`) picks the version; it's on `<body data-version>`
   so CSS can switch the card. Session codes are `VA-…`, `VB-…`, `VC-…`, `VD-…`. Older `HB-…` sessions count
   as version A.
-- **Group B** (`version-b.html`, Figma frame "Option C" 20108:109251): white card (radius 8, shadow), 64 px show art,
-  HIGHLIGHTS · 2 min 22 sec + iHeart logo row, 2-line title, "The Breakfast Club" (`.sticker-b`, shown only when
-  `body[data-version="B"]`). `data-el="sticker-card"`, parts show-art / content-type / iheart-logo / title / show-name;
-  frame coords x 24–355, y 529–620 (`CARD_B` / `CARD_ZONES_B`).
-- **Group D** (`version-d.html`, Figma "Option D" 20108:109123): no white card. The show art (60×60), "The Breakfast
-  Club" (Open Sans 600 16px) and the title (Open Sans 12px, 2 lines) sit on the video over a dark bottom fade
-  (`.botgrad`, `.sticker-d`, shown only when `body[data-version="D"]`). Still `data-el="sticker-card"`, parts
-  `show-art` / `show-name` / `title`; frame coords x 27–347, y 555–615.
-  `version-b.html` and `version-d.html` are **generated** from `index.html` (only the STUDY_VERSION line differs).
-  After any edit to `index.html`, regenerate both (change D/d to B/b for the other):
+- **Task page designs (Dec 2026, Figma "Finalized task page" 20332:7844, frames Option A–D)**. All four are dark, no white card.
+  Each group's show info has `data-el="sticker-card"`; CSS shows only the one for `body[data-version]`. Frame coords
+  (story top = frame y 48) are in `CARDS` in dash.js (card box + part zones, used by the dashboard and the sample data):
+  - **A** (`index.html`, `.sticker`): dark translucent card rgba(0,0,0,.78), radius 16, 56 px art, HIGHLIGHTS (#f4747c) ·
+    2 min 22 sec + white iHeart logo, 2-line white title. Frame x 24–352, y 545–625. Parts show-art / content-type / iheart-logo / title.
+  - **B** (`version-b.html`, `.sticker-b` + `.sgrad` bottom scrim): no card background; 64 px art, HIGHLIGHTS row + logo,
+    2-line title, "The Breakfast Club" (#939697). Frame x 22–353, y 550–641. Parts + show-name.
+  - **C** (`version-c.html`, `.sticker-c`): the story video is **inset** (241×428 at story 66,163, radius 20) over a blurred,
+    dimmed copy of itself (`#storyBlur` canvas, drawn ~15 fps from the video, only in C) and a taller top fade (174 px).
+    The show info sits at the **top**, under the header: frame x 24–350, y 124–180. Parts show-art / content-type / iheart-logo / title.
+    Taps on the blurred area beside the video still log as `background-video` (same navigation as the other groups).
+  - **D** (`version-d.html`, `.sticker-d` + `.sgrad`): no card; 60 px art, "The Breakfast Club" (Open Sans 600 16px), title
+    (Open Sans 12px), and a large white iHeart logo (84×19) centered under them. Frame x 27–347, y 549–644.
+    Parts show-art / show-name / title / iheart-logo.
+  - `.sgrad` is the story's bottom fade (B, D). Don't reuse `.botgrad`: that's the iHeart player's fade.
+  - Logos: `assets/iheart-logo-white.svg` (46×10.4) and `assets/iheart-logo-white-lg.svg` (84×16.6), from Figma.
+  - **Sessions recorded before this redesign** (before Dec 17 2026) used the older designs (white cards; old Group D);
+    their card taps won't line up with the new backgrounds. Archive them (Manage → Clear all data) before the real run.
+  `version-b.html`, `version-c.html` and `version-d.html` are **generated** from `index.html` (only the STUDY_VERSION line differs).
+  After any edit to `index.html`, regenerate all three (change D/d to B/b and C/c for the others):
   `sed 's|window.STUDY_VERSION = window.STUDY_VERSION \|\| "A";|window.STUDY_VERSION = "D"; /* version-d.html: generated from index.html, do not edit by hand */|' index.html > version-d.html`
-  C: not designed yet; make `version-c.html` the same way (it uses A's card and background until then).
 - **Link A – archived** in `archive/link-a.html` (frozen copy, `<base href="../">` so it loads
   assets and `config.js` from the root; git tag `link-a-final`). Taps anywhere except the link do
   nothing. Session codes `HA-`; old `HL-` sessions are Link A data from before the split.
@@ -137,8 +146,8 @@ prototype → Google Apps Script web app → Google Sheet "Highlights_Share_Tap 
 - **About study** button in the top bar opens a dialog (`about()` / `mountAbout()` / `RQ` in results.html): study purpose,
   the 6-per-design caution, and the three research questions, each linking to the sections that answer it
   (RQ1 → 01, 02, 03, 05; RQ2 → 04; RQ3 → 07, 03, 04); a link closes the dialog and jumps to the section (instant
-  scroll; it returns to the summary first if a participant is open). Sections carry RQ labels. The research questions say "white box" = the sticker card (section 03 is titled
-  "Sticker card (the white box) tapping behavior"). Note: in the final test only the link opens iHeart;
+  scroll; it returns to the summary first if a participant is open). Sections carry RQ labels. The research questions call the show info the "sticker card" (section 04 is titled
+  "Sticker card (the show info) tapping behavior"; no group has a white card anymore). Note: in the final test only the link opens iHeart;
   other taps move stories (the "only the link can be tapped" wording was Link A).
 - Summary ("All" in the side list): headline "X of N people finished the task" with an outcome list
   (**finished on the 1st try** highlighted, finished after more tries, didn't finish, average tries to
@@ -157,18 +166,18 @@ prototype → Google Apps Script web app → Google Sheet "Highlights_Share_Tap 
   1–2 / under 1 s / never reached it; hover a square for each visit), the participant's
   End card tile and story, the table column "End card watched" and CSV columns. Also in the participant
   story/tiles/journey (red line = end card on screen)/steps, the table ("Saw end card"), Groups side by side and the CSV;
-  4) **Sticker card tapping behavior** (tiles, heat map / numbered dots drawn from group A's card layout
-  `CARD` / `CARD_ZONES` (frame coords: card at y 530–610, since the story starts 48 px below the frame top), which part, what the tap did, which time on the task page, each card tapper and
+  4) **Sticker card tapping behavior** (tiles, heat map / numbered dots drawn on a crop of each group's
+  page screenshot, box + zones from `CARDS` in dash.js (frame coords; the story starts 48 px below the frame top), which part, what the tap did, which time on the task page, each card tapper and
   whether they still found the link); 5) time to finish / give up / first tap; 6) table; 7) after iHeart.
 - One participant (P… in the side list), within the selected group tab: narrative, tiles, journey strip, phone with numbered
   taps (filter by visit, Replay), step-by-step list, their card taps, iHeart player use. ↑/↓ keys move.
 - `dash.js` = data (sessions, visits, tries, what each tap did, P numbering), chrome, CSV, sample data
-  (A/B/C sample sessions, some give up, one never starts). `results.html` = rendering. `dash.css` = styles.
+  (A/B/C/D sample sessions, some give up, one never starts). `results.html` = rendering. `dash.css` = styles.
 - `assets/story-bg.jpg` is a screenshot of the current story page (375×812 @2x) so taps line up with it.
-  Retake it if the story layout changes. `assets/story-bg-b.jpg` / `assets/story-bg-d.jpg` are the same for Groups B / D (taken with headless Chrome at
+  Retake it if the story layout changes. `assets/story-bg-b.jpg` / `story-bg-c.jpg` / `story-bg-d.jpg` are the same for Groups B / C / D (all taken with headless Chrome at
   375×812 @2x, video paused at 6 s); the dashboard picks the background per group (`bgOf`), and on the All tab with
-  several groups it shows A's page with a note. Section 03 draws Group D's show info from a crop of that image
-  (`CARD_D` / `CARD_ZONES_D`), with one drawing per layout on the All tab.
+  several groups it shows A's page with a note. Section 04 draws each group's show info from a crop of its image
+  (`CARDS[v]`), with one drawing per group on the All tab.
 - The archived Link A dashboard (`archive/results-a.html`) uses frozen copies `archive/dash.js` and
   `archive/dash.css`; it's not linked from the main dashboard.
 - Both show clearly labeled sample data until Settings has the URL and key. Keep that behavior.
@@ -200,7 +209,7 @@ prototype → Google Apps Script web app → Google Sheet "Highlights_Share_Tap 
 - Participant links are hosted on **GitHub Pages** from the personal public repo
   `KrystaliHeart/highlights-tap-study` (this folder is that repo's checkout, branch `main`).
   iHeart's GitHub org only allows private repos, so Pages can't serve public links from there.
-  Test link (version A): `https://krystaliheart.github.io/highlights-tap-study/`, Group B: `…/version-b.html`, Group D: `…/version-d.html`, dashboard `…/results.html`;
+  Test link (version A): `https://krystaliheart.github.io/highlights-tap-study/`, Group B: `…/version-b.html`, Group C: `…/version-c.html`, Group D: `…/version-d.html`, dashboard `…/results.html`;
   archived Link A at `…/archive/link-a.html` and `…/archive/results-a.html`.
   Pages rebuilds about a minute after a push.
 - **While the project is running, push every change to the personal repo only** (commit in this
