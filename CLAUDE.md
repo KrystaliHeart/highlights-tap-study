@@ -26,9 +26,11 @@ In Meta's setup, only that attribution link opens iHeartRadio; the sticker is ju
   (story top = frame y 48) are in `CARDS` in dash.js (card box + part zones, used by the dashboard and the sample data):
   - **A** (`index.html`, `.sticker`): **solid black** card (#000, user's choice so it reads as a card, unlike B), radius 16, 56 px art, HIGHLIGHTS (#f4747c) ·
     2 min 22 sec + white iHeart logo, 2-line white title. Frame x 24–352, y 545–625. Parts show-art / content-type / iheart-logo / title.
-    The story video is **zoomed 1.5× from the top in A only** (`#storyVideo` transform) so the card sits on sharp video (the
-    recording's bottom third is a blurred fill); captions land just below the card. The zoom is off from 17 s (`#storyMain.endcard`)
-    so the end card shows in full.
+    The story video is **zoomed 1.72× from the top in A only** (`#storyVideo` transform) so the card sits on sharp video (the
+    recording's bottom third is a blurred fill). That pushes the burned-in captions below the story, so **`.acap` redraws the
+    captions above the card** (Poppins 600 19px, word-by-word fade-in) from `ACAP_CUES` in index.html, timings read off
+    story.mp4 at 10 fps. Zoom and redrawn captions are off from 17 s (`#storyMain.endcard`) so the end card shows in full.
+    If story.mp4 is ever replaced, redo `ACAP_CUES`.
   - **B** (`version-b.html`, `.sticker-b` + `.sgrad` bottom scrim): no card background; 64 px art, HIGHLIGHTS row + logo,
     2-line title, "The Breakfast Club" (#939697). Frame x 22–353, y 550–641. Parts + show-name.
   - **C** (`version-c.html`, `.sticker-c`): the story video is **inset** (241×428 at story 66,163, radius 20) over a blurred,
