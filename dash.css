@@ -207,6 +207,22 @@ svg text{font-family:var(--font)}
 .phone.big{width:290px}
 
 /* Spots list next to the tap map */
+/* All tab with several groups: one phone per group (each on its own page), then the combined list with per-group counts */
+.phones{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:18px 20px}
+.phones figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:8px}
+.phones figcaption{text-align:center;font-size:13px;line-height:1.35;color:var(--muted);min-height:70px;display:flex;flex-direction:column;justify-content:flex-end;max-width:200px}
+.phones figcaption span{display:block}
+.phones figcaption b{color:var(--ink);font-weight:600}
+.phones figcaption small{display:block;color:var(--faint);font-size:12.5px;font-variant-numeric:tabular-nums}
+.phone.sm{width:180px;border-radius:20px}
+.spots.multi{grid-template-columns:minmax(0,1fr) auto auto auto}
+.spots .sh{min-height:0;padding:0 0 6px;font-size:12.5px;color:var(--faint);border-bottom:1px solid var(--rule)}
+.spots .sh:last-child{justify-content:flex-end}
+.spots .sg{gap:4px}
+.spots .bg{display:inline-flex;align-items:baseline;gap:3px;padding:2px 7px;border-radius:5px;background:var(--rule2);font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.spots .bg b{color:var(--ink);font-weight:600}
+.spots .bg.z{background:transparent;color:var(--faint)}
+.spots .bg.z b{color:var(--faint);font-weight:500}
 .spots{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:0 14px;align-items:center;font-size:14px;margin-top:4px}
 .spots > div{padding:8px 0;border-bottom:1px solid var(--rule2);display:flex;align-items:center;gap:8px;min-height:44px}
 .spots .sl small{display:block;color:var(--muted);font-size:13px}

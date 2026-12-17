@@ -285,7 +285,8 @@
     const pts = St.flatMap(s => s.tries.filter(t => k === 'all' || (k === '4' ? t.try >= 4 : t.try === N)).map(t => ({s, t})));
     const maxT = Math.max(1, ...St.map(s => s.tries.length));
     const tapBtns = [['1','1st tap'], ['2','2nd tap'], ['3','3rd tap'], ['4','4th tap +'], ['all','All taps']].filter(([v]) => v === 'all' || +v <= maxT);
-    const dots = pts.map(({s, t}) => `<circle cx="${t.x}" cy="${t.y}" r="${t.element === 'attribution-link' ? 9 : 8}" fill="${AREAS[D.cat(t.element)].color}" stroke="#fff" stroke-width="1.6" data-p="${esc(s.p)}" style="cursor:pointer"><title>${esc(`${s.p} · visit ${t.visit} · try ${t.try}: ${name(t.element, t.part)} → ${RESULT[t.result]}`)}</title></circle>`).join('');
+    const dotsOf = P => P.map(({s, t}) => `<circle cx="${t.x}" cy="${t.y}" r="${t.element === 'attribution-link' ? 9 : 8}" fill="${AREAS[D.cat(t.element)].color}" stroke="#fff" stroke-width="1.6" data-p="${esc(s.p)}" style="cursor:pointer"><title>${esc(`${s.p} · group ${s.version} · visit ${t.visit} · try ${t.try}: ${name(t.element, t.part)} → ${RESULT[t.result]}`)}</title></circle>`).join('');
+    const phoneOf = (v, P, cls = '') => `<div class="phone ${cls}"><img src="${bgOf(v)}" alt=""><svg viewBox="0 0 375 812" preserveAspectRatio="none" role="img" aria-label="Group ${esc(v)} tap map">${zoneLayer()}${dotsOf(P)}</svg></div>`;
     const G = {};
     pts.forEach(({s, t}) => { const k = name(t.element, t.part); G[k] = G[k] || {k, el:t.element, taps:0, P:new Map(), res:{}}; G[k].taps++; G[k].P.set(s.p, s); G[k].res[t.result] = (G[k].res[t.result] || 0) + 1; });
     const rows = Object.values(G).sort((a, b) => b.P.size - a.P.size || b.taps - a.taps);
@@ -297,19 +298,32 @@
     const note = k === 'all' ? 'Every tap each person made on the story, in any order.'
       : k === '1' ? 'The first thing each person tapped on the story: their first-glance guess.'
       : `What people tried next, usually after a wrong tap moved them to another story and they came back.${already || left ? ` Not included: ${[already ? `${people(already)} who had already found the link` : '', left ? `${people(left)} who stopped before tapping again` : ''].filter(Boolean).join(' and ')}.` : ''}`;
-    const vs = [...new Set(St.map(s => s.version))], bgV = vs.length === 1 ? vs[0] : 'A';
-    const bgNote = new Set(vs.map(layoutOf)).size > 1 ? '<p class="smalln" style="max-width:280px;margin-top:6px">The background shows Group A’s page. Each group’s sticker card looks different and sits in a different place (Group D’s is at the top); pick a group tab to see its own page.</p>' : '';
-    el.innerHTML = `<div class="mapctl"><div class="seg" role="group" aria-label="Which tap">${tapBtns.map(([v, l]) => `<button data-mt="${v}" aria-pressed="${k === v}">${l}</button>`).join('')}</div></div>
-      <div class="grid g2w">
-        <div><div class="phone"><img src="${bgOf(bgV)}" alt=""><svg viewBox="0 0 375 812" preserveAspectRatio="none" role="img" aria-label="Tap map">${zoneLayer()}${dots}</svg></div>
-          <div class="legend" style="max-width:280px">${areaLegend()}</div>${bgNote}</div>
-        <div><h3 style="margin-bottom:2px">${esc(title)}</h3><p class="sub">${esc(note)}<br>${pts.length} ${pts.length === 1 ? 'tap' : 'taps'} by ${people(who)}. Squares are people; click one to see all their taps.</p>
-          ${rows.length ? `<div class="spots">${rows.map(r => {
+    // All tab with several groups: each group's sticker card looks different and sits elsewhere, so each group gets its own page
+    const vs = VERSIONS.filter(v => St.some(s => s.version === v)), multi = vs.length > 1;
+    const byGroup = r => vs.map(v => { const n = [...r.P.values()].filter(s => s.version === v).length;
+      const of = St.filter(s => s.version === v).length;
+      return `<span class="bg ${n ? '' : 'z'}" title="Group ${v}: ${n} of ${of} ${of === 1 ? 'person' : 'people'}">${v} <b>${n}</b>/${of}</span>`; }).join('');
+    const list = rows.length ? `<div class="spots ${multi ? 'multi' : ''}">${multi ? `<div class="sh">Tapped</div><div class="sh">By group · people / group size</div><div class="sh"></div><div class="sh">All groups</div>` : ''}${rows.map(r => {
             const top = Object.entries(r.res).sort((a, b) => b[1] - a[1])[0];
             return `<div class="sl"><i class="dot" style="background:${AREAS[D.cat(r.el)].color}"></i><span>${esc(r.k)}<small>→ ${esc(RESULT[top[0]])}</small></span></div>
+              ${multi ? `<div class="sg">${byGroup(r)}</div>` : ''}
               <div class="sp">${[...r.P.values()].map(s => D.sq(s, 'sm')).join('')}</div>
-              <div class="sv"><b>${people(r.P.size)}</b>${r.taps > r.P.size ? `<small>${r.taps} taps</small>` : ''}</div>`; }).join('')}</div>` : '<div class="empty">No taps for this filter.</div>'}</div>
+              <div class="sv"><b>${people(r.P.size)}</b>${r.taps > r.P.size ? `<small>${r.taps} taps</small>` : ''}</div>`; }).join('')}</div>` : '<div class="empty">No taps for this filter.</div>';
+    const ctl = `<div class="mapctl"><div class="seg" role="group" aria-label="Which tap">${tapBtns.map(([v, l]) => `<button data-mt="${v}" aria-pressed="${k === v}">${l}</button>`).join('')}</div></div>`;
+    if (multi) {
+      el.innerHTML = ctl + `<div class="phones">${vs.map(v => { const P = pts.filter(p => p.s.version === v), n = new Set(P.map(p => p.s.p)).size, of = St.filter(s => s.version === v).length;
+          return `<figure><figcaption><b>Group ${esc(v)}</b> <span>${esc(LAYOUT_NAME[v] || '')}</span><small>${P.length} ${P.length === 1 ? 'tap' : 'taps'} · ${n} of ${people(of)}</small></figcaption>${phoneOf(v, P, 'sm')}</figure>`; }).join('')}</div>
+        <div class="legend">${areaLegend()}</div>
+        <h3 style="margin:26px 0 2px">${esc(title)}, all groups</h3><p class="sub">${esc(note)}<br>${pts.length} ${pts.length === 1 ? 'tap' : 'taps'} by ${people(who)}. “By group” counts the people in each group who tapped there, out of everyone in that group who started. Squares are people; click one to see all their taps.</p>
+        ${list}`;
+    } else {
+      const v = vs[0] || 'A';
+      el.innerHTML = ctl + `<div class="grid g2w">
+        <div>${phoneOf(v, pts)}<div class="legend" style="max-width:280px">${areaLegend()}</div></div>
+        <div><h3 style="margin-bottom:2px">${esc(title)}</h3><p class="sub">${esc(note)}<br>${pts.length} ${pts.length === 1 ? 'tap' : 'taps'} by ${people(who)}. Squares are people; click one to see all their taps.</p>
+          ${list}</div>
       </div>`;
+    }
     el.querySelectorAll('[data-mt]').forEach(b => b.onclick = () => { ui.mapTap = b.dataset.mt; renderMap(St); });
     D.wirePeople(el);
   }

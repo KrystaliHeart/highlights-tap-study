@@ -184,7 +184,9 @@ prototype → Google Apps Script web app → Google Sheet "Highlights_Share_Tap 
 - `assets/story-bg.jpg` is a screenshot of the current story page (375×812 @2x) so taps line up with it.
   Retake it if the story layout changes. `assets/story-bg-b.jpg` / `story-bg-c.jpg` / `story-bg-d.jpg` are the same for Groups B / C / D (all taken with headless Chrome at
   375×812 @2x, video paused at 6 s); the dashboard picks the background per group (`bgOf`), and on the All tab with
-  several groups it shows A's page with a note. Section 04 draws each group's sticker card from a crop of its image
+  several groups the tap map (section 01) shows **one phone per group**, each on its own page with only that group's taps, then the
+  combined list with a "By group" column (people who tapped there / people in that group who started; user asked for this because
+  the sticker cards differ by group). Section 04 draws each group's sticker card from a crop of its image
   (`CARDS[v]`), with one drawing per group on the All tab.
 - The archived Link A dashboard (`archive/results-a.html`) uses frozen copies `archive/dash.js` and
   `archive/dash.css`; it's not linked from the main dashboard.
